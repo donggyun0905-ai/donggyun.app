@@ -1,0 +1,13 @@
+# 라이프코치 화면(React 빌드) + 입구(caddy). 빌드 context = 라이프코치 저장소 루트
+FROM node:20-alpine AS build
+WORKDIR /w
+COPY frontend/Customized_lifesytle-main/customize/package.json frontend/Customized_lifesytle-main/customize/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/Customized_lifesytle-main/customize/ ./
+ARG API_BASE_URL
+ENV REACT_APP_API_BASE_URL=$API_BASE_URL GENERATE_SOURCEMAP=false CI=true
+RUN npm run build && test -f build/index.html
+
+FROM caddy:2.9.1-alpine
+COPY --from=build /w/build /srv
+COPY --from=caddyfile Caddyfile /etc/caddy/Caddyfile

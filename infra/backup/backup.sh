@@ -21,8 +21,9 @@ set +a
 DB_TARGETS=${DB_TARGETS:-}          # MySQL     "compose프로젝트:DB이름 ..."
 ORACLE_TARGETS=${ORACLE_TARGETS:-}  # Oracle    "compose프로젝트:스키마 ..."   (서비스 이름 oracle)
 MONGO_TARGETS=${MONGO_TARGETS:-}    # MongoDB   "compose프로젝트:DB이름 ..."   (서비스 이름 mongo)
+POSTGRES_TARGETS=${POSTGRES_TARGETS:-}  # PostgreSQL "compose프로젝트:DB이름 ..." (서비스 이름 db)
 ORACLE_PDB=${ORACLE_PDB:-FREEPDB1}
-[[ -n "$DB_TARGETS$ORACLE_TARGETS$MONGO_TARGETS" ]] || { echo "backup.env에 DB_TARGETS·ORACLE_TARGETS·MONGO_TARGETS 중 하나는 필요합니다" >&2; exit 2; }
+[[ -n "$DB_TARGETS$ORACLE_TARGETS$MONGO_TARGETS$POSTGRES_TARGETS" ]] || { echo "backup.env에 DB_TARGETS·ORACLE_TARGETS·MONGO_TARGETS·POSTGRES_TARGETS 중 하나는 필요합니다" >&2; exit 2; }
 LOCAL_DIR=${LOCAL_DIR:-/var/backups/homelab}
 LOCAL_KEEP_DAYS=${LOCAL_KEEP_DAYS:-7}
 KEEP_DAILY=${KEEP_DAILY:-7}
@@ -138,6 +139,26 @@ for target in $MONGO_TARGETS; do
   gzip -t "$out.part"
   [[ $(zcat "$out.part" | wc -c) -gt 0 ]] || { log "MongoDB 덤프가 비었습니다: $out.part"; false; }
   keep "$out" "$project-mongo.archive.gz"
+done
+
+# PostgreSQL — POSTGRES_TARGETS="compose프로젝트:DB이름 ..."  예) "life-coach:lifecoach"  (서비스 이름 db)
+# 컨테이너 안에서는 로컬 소켓 접속이라 비밀번호가 필요 없다. 계정은 컨테이너의 POSTGRES_USER
+for target in $POSTGRES_TARGETS; do
+  project=${target%%:*}
+  db=${target#*:}
+  cid=$(find_cid "$project" db)
+
+  out=$DUMP_DIR/$project-postgres-$STAMP.sql.gz
+  log "덤프 시작: $project / PostgreSQL $db"
+  docker exec "$cid" sh -c 'exec pg_dump -U "$POSTGRES_USER" --no-owner --no-privileges "$1"' sh "$db" \
+    | gzip -n -6 > "$out.part"
+  gzip -t "$out.part"
+  # pg_dump는 끝까지 쓰면 마지막에 "PostgreSQL database dump complete"를 남긴다
+  if ! zcat "$out.part" | tail -n 5 | grep -q 'PostgreSQL database dump complete'; then
+    log "덤프가 중간에 끊겼습니다: $out.part"
+    false
+  fi
+  keep "$out" "$project-postgres.sql.gz"
 done
 
 # 서버 안 보관 기간이 지난 덤프 정리

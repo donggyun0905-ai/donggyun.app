@@ -1,0 +1,76 @@
+# 라이프코치 — https://lifecoach.donggyun.app
+#
+#   방문자 ─HTTPS─▶ Cloudflare ─Tunnel─▶ cloudflared(호스트) ─▶ 127.0.0.1:8085 ─▶ web(caddy) ─┬▶ 화면(React 빌드)
+#                                                                                           └▶ /v1/*, /health ─▶ api:8000
+# 소스는 /home/dg/hub/life-coach (LIFECOACH_SRC). DB는 포트를 열지 않는다. 설치·갱신은 README.md
+name: life-coach
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lifecoach
+      POSTGRES_USER: lifecoach
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env에 POSTGRES_PASSWORD 필요}
+      TZ: Asia/Seoul
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=30"]
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lifecoach -d lifecoach"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 256m
+
+  api:
+    build:
+      context: ${LIFECOACH_SRC:-/home/dg/hub/life-coach}
+      dockerfile: ${HOMELAB_LIFECOACH_DIR:-/home/dg/hub/src/deploy/life-coach}/Dockerfile.api
+    image: life-coach-api
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://lifecoach:${POSTGRES_PASSWORD}@db:5432/lifecoach
+      ALLOWED_ORIGINS: https://lifecoach.donggyun.app,https://localhost
+      ENABLE_DOCS: "false"
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GOOGLE_APPLICATION_CREDENTIALS_JSON: ${GOOGLE_APPLICATION_CREDENTIALS_JSON:-}
+      PILL_DAILY_PER_DEVICE: ${PILL_DAILY_PER_DEVICE:-20}
+      PILL_DAILY_TOTAL: ${PILL_DAILY_TOTAL:-200}
+      TZ: Asia/Seoul
+    volumes:
+      - pill-uploads:/data/pill_uploads
+    mem_limit: 384m
+
+  web:
+    build:
+      context: ${LIFECOACH_SRC:-/home/dg/hub/life-coach}
+      dockerfile: ${HOMELAB_LIFECOACH_DIR:-/home/dg/hub/src/deploy/life-coach}/Dockerfile.web
+      additional_contexts:
+        caddyfile: ${HOMELAB_LIFECOACH_DIR:-/home/dg/hub/src/deploy/life-coach}
+      args:
+        API_BASE_URL: https://lifecoach.donggyun.app
+    image: life-coach-web
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "127.0.0.1:8085:80"
+    networks:
+      default:
+        ipv4_address: 172.31.85.10   # api가 이 주소의 X-Forwarded-For만 믿는다 (Dockerfile.api)
+    mem_limit: 64m
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.31.85.0/24
+
+volumes:
+  db-data:
+  pill-uploads:

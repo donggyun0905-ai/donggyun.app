@@ -18,7 +18,7 @@
 
 | 세션 | 어디서 | 맡은 일 | 상태 |
 |---|---|---|---|
-| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `claude`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 **공개됨**, 백업 적용됨 (실제 시간표 남음) |
+| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `claude`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 공개 · **라이프코치 서버에 띄움** (인증 수정 브랜치, 공개 주소 연결·백업 적용 남음) |
 | WMS 담당 세션 | 클라우드 세션 (다른 계정) | `deploy/wms`, Project01 `web` 브랜치 | 웹 기능 보강(`f1885e3`) + 데모 데이터 보정 **서버 반영·확인 완료** (2026-12-12) → [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md) |
 | 클라우드 세션 (디자인·점검) | claude.ai 클라우드 | 사이트 디자인, 서버 점검·백업 스크립트 작성 | 오늘 작업 마침. 포트폴리오 작업 때 다시 씀 |
 
@@ -26,6 +26,7 @@
 
 - 사이트 `donggyun.app` · 스펙 오디세이 `spec.donggyun.app` · WMS 데모 `wms.donggyun.app` (`f1885e3`, 매일 04:00 데모 DB 초기화)
 - 제자리 `deploy/jejari` (2026-12-12): app·caddy·oracle·mongo·redis·kafka, `127.0.0.1:8084` → **`jejari.donggyun.app` 공개(2026-12-12)**. 실제 시간표(README ⑤) 남음 → [`deploy/jejari/README.md`](deploy/jejari/README.md)
+- 라이프코치 `deploy/life-coach` (2026-12-12): web(caddy)·api(FastAPI)·db(PostgreSQL), `127.0.0.1:8085`. 소스는 Life-Coach `fix/per-device-auth` 브랜치(아직 main 아님). **공개 주소 연결 전** → [`deploy/life-coach/README.md`](deploy/life-coach/README.md)
 - Grafana · Prometheus · node_exporter (서버 안에서만)
 - 백업 `homelab-backup.timer` 매일 03:30 → 서버 안 7일 + Cloudflare R2 `homelab-backup` 버킷 (restic 암호화). 실패하면 디스코드 알림
 - tmux 세션 `claude` = Remote Control(서버 세션). 2026-12-12 확인: `ops`는 없음
@@ -39,7 +40,7 @@
 2. **제자리 실제 시간표** (사용자, 집에서): `.env`에 공공데이터 키 → `sudo bash deploy/jejari/install.sh` → 첫 시간표 갱신. 그 전엔 오늘·내일 검색에 열차 없음 (터널 연결은 2026-12-12 완료)
 3. ~~제자리 DB 백업 적용~~ ✅ 2026-12-12 15:07 (MySQL·Oracle·MongoDB → R2)
 4. 보안 업데이트 적용, SSH 다듬기
-5. Life Coach: 사용자별 인증 고친 뒤 배포 (지금은 공용 토큰 + `uid`만으로 남의 건강 기록 조회 가능)
+5. 라이프코치 (사용자): ① Cloudflare에 `lifecoach.donggyun.app` → `127.0.0.1:8085` ② `backup.env`에 `POSTGRES_TARGETS` 추가 + `infra/backup/install.sh` 다시 ③ Life-Coach `fix/per-device-auth` 검토 → main 합치기 ④ 안드로이드 앱 다시 빌드(서버 주소만, 토큰 칸 없어짐)·폰에서 전송 확인 ⑤ (선택) `GOOGLE_API_KEY`로 알약 분석
 6. 데스크톱(브라우저로 쓰는 Ubuntu): 쓸 때만 켜는 방식, 상한 2.5GB — 프로젝트 배포 뒤 실제 메모리 보고
 7. 포트폴리오: 제자리 상세 페이지, 사이트 `백업` 카드 갱신
 8. 스펙 오디세이 `GROQ_API_KEY` (AI 기능 꺼져 있음) · ufw, cloudflared 지표 포트 등 (선택)
@@ -66,6 +67,18 @@
 ---
 
 ## 기록 (최신이 위)
+
+### 2026-12-12 · 서버 세션 (라이프코치 인증 수정·배포)
+
+**한 일**
+- Life-Coach 인증 수정 (`fix/per-device-auth` 브랜치, push 완료, PR·main 합치기는 아직):
+  공용 API 토큰(웹 번들에 노출) + 요청이 적어 보내는 `uid` → **기기별 토큰**. 앱이 처음 실행될 때 등록해 기기 토큰(앱 전용)과 공유 코드(가족 조회·복약용, 다시 만들 수 있음)를 받고, uid는 서버가 토큰에서 정한다. 서버엔 해시만 저장. 알약 분석(Gemini)·기기 등록·푸시 하루 한도
+- 확인: 백엔드 테스트 25개 통과(남의 데이터 읽기·쓰기 차단 포함), 웹 테스트·빌드 통과. **안드로이드는 서버에 도구가 없어 빌드 못 해 봄**
+- 서버에 Life-Coach 전용 배포 키 추가 (사용자가 만들고 GitHub에 쓰기 권한으로 등록). `/home/dg/hub/life-coach`의 push 주소만 `github-life-coach` 별칭
+- `deploy/life-coach/` 만들고 띄움: 화면·API를 한 주소로(caddy), Postgres, `127.0.0.1:8085`. 확인: 화면 200, `/health`, 토큰 없으면 401, 공유 코드로 데이터 전송 403, 접속자 IP가 Cf-Connecting-Ip로 들어옴. 메모리 약 120MB. 시험 데이터는 지움
+- 백업에 PostgreSQL 추가 (`POSTGRES_TARGETS`, pg_dump) + 복구 시험(`test_postgres`). 서버 안에서 dg로 시험: 덤프 → 임시 Postgres에 복구, 표 12개 확인
+
+**남은 일**: "현재 상황" 남은 할 일 5번 (터널 연결·백업 적용은 사용자)
 
 ### 2026-12-12 · WMS 담당 세션 (사이트 카드 꾸밈)
 

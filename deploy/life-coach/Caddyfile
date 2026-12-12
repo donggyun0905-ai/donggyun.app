@@ -1,0 +1,54 @@
+# 라이프코치 입구 (내부 전용, HTTPS 없음 — HTTPS는 Cloudflare가 끝냄)
+{
+	auto_https off
+	admin off
+	servers {
+		# 들어올 수 있는 건 호스트(cloudflared)뿐 → 사설 대역만 프록시로 믿고, 실제 접속자 IP는 Cf-Connecting-Ip
+		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
+	}
+}
+
+:80 {
+	encode zstd gzip
+
+	# 알약 사진 업로드 한도(API 8MB) + 여유
+	request_body {
+		max_size 10MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "geolocation=(), microphone=(), camera=(self)"
+		Content-Security-Policy-Report-Only "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	@api path /v1/* /health
+	handle @api {
+		reverse_proxy api:8000 {
+			# api(uvicorn)는 이 헤더의 값을 접속자 IP로 쓴다 → 한 값만 넣는다 (기기 등록 IP당 한도)
+			header_up X-Forwarded-For {client_ip}
+			lb_try_duration 20s
+			lb_try_interval 1s
+		}
+	}
+
+	# /docs 등 그 밖의 API 경로는 화면으로. 화면은 SPA → 없는 경로는 index.html
+	handle {
+		root * /srv
+		@static path /static/*
+		header @static Cache-Control "public, max-age=31536000, immutable"
+		@html path / /index.html
+		header @html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

@@ -43,6 +43,8 @@ less ~/inspect.txt          # 공유하기 전에 꼭 한 번 훑어보기
 | 스펙 오디세이 DB (`spec_odyssey`, MySQL) | ✅ `DB_TARGETS` | 실제 가입자 데이터가 쌓임 |
 | 제자리 Oracle (`JEJARI` 스키마) | ✅ `ORACLE_TARGETS` | 회원·예매. Data Pump(expdp), 일관된 스냅샷 |
 | 제자리 MongoDB (`jejari`) | ✅ `MONGO_TARGETS` | 행동 로그·위험 점수 |
+| 라이프코치 PostgreSQL (`lifecoach`) | ✅ `POSTGRES_TARGETS` | 기기 등록·건강 기록·복약. pg_dump |
+| 라이프코치 알약 사진 | ❌ | 분석 결과는 DB에 있음. 사진은 다시 보여 주지 않음 |
 | WMS 데모 DB | ❌ | 공개 데모라 매일 04:00 시드 상태로 초기화됨 (시드는 Project01 저장소에 있음) |
 | 각 앱의 `.env` (선택) | ✅ `EXTRA_PATHS` | 서버를 새로 만들 때 필요. restic에서 암호화됨 |
 

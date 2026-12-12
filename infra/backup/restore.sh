@@ -3,7 +3,7 @@
 #
 #   sudo homelab-restore list                  restic에 있는 사본 목록
 #   sudo homelab-restore fetch [사본] [폴더]    사본을 폴더로 내려받기 (기본: latest → /tmp/homelab-restore)
-#   sudo homelab-restore test [덤프파일]        복구 시험: 외부와 끊긴 임시 DB 컨테이너(MySQL·Oracle·MongoDB)에 덤프를 넣고
+#   sudo homelab-restore test [덤프파일]        복구 시험: 외부와 끊긴 임시 DB 컨테이너(MySQL·Oracle·MongoDB·PostgreSQL)에 덤프를 넣고
 #                                               표·컬렉션마다 개수를 출력 (파일을 안 주면 restic 최신 사본의 덤프 전부,
 #                                               restic이 없으면 서버 안 최신 덤프). Oracle은 잠깐 메모리 약 2.5GB
 #
@@ -22,6 +22,7 @@ LOCAL_DIR=${LOCAL_DIR:-/var/backups/homelab}
 MYSQL_IMAGE=${RESTORE_TEST_IMAGE:-mysql:8.4}
 ORACLE_IMAGE=${RESTORE_TEST_ORACLE_IMAGE:-gvenzl/oracle-free:23-slim-faststart}
 MONGO_IMAGE=${RESTORE_TEST_MONGO_IMAGE:-mongo:8.0}
+POSTGRES_IMAGE=${RESTORE_TEST_POSTGRES_IMAGE:-postgres:16-alpine}
 ORACLE_PDB=${ORACLE_PDB:-FREEPDB1}
 export RESTIC_CACHE_DIR=${RESTIC_CACHE_DIR:-/var/cache/restic}
 
@@ -46,7 +47,8 @@ case $cmd in
     ;;
 
   test)
-    # 파일을 주면 그 하나만, 안 주면 최신 사본의 덤프 전부 (MySQL *.sql.gz · Oracle *-oracle.dmp.gz · MongoDB *-mongo.archive.gz)
+    # 파일을 주면 그 하나만, 안 주면 최신 사본의 덤프 전부
+    # (MySQL *.sql.gz · Oracle *-oracle.dmp.gz · MongoDB *-mongo.archive.gz · PostgreSQL *-postgres.sql.gz)
     tmpdir=$(mktemp -d)
     cid=""
     net=""
@@ -183,6 +185,38 @@ SQL
       stop_tmp
     }
 
+    test_postgres() {
+      local file=$1 start
+      echo "▶ 임시 PostgreSQL 컨테이너 시작 ($POSTGRES_IMAGE)"
+      cid=$(docker run -d --network none -e POSTGRES_PASSWORD="$(newpw)" "$POSTGRES_IMAGE")
+      # 초기화용 임시 서버가 한 번 떴다 내려간 뒤 실제 서버가 뜬다 → 두 번째 "ready"를 기다린다
+      for _ in $(seq 1 120); do
+        [[ $(docker logs "$cid" 2>&1 | grep -c 'database system is ready to accept connections') -ge 2 ]] && break
+        sleep 1
+      done
+      docker exec "$cid" pg_isready -U postgres -q || { docker logs "$cid" 2>&1 | tail -n 5 >&2; die "임시 PostgreSQL이 뜨지 않았습니다"; }
+      echo "▶ 덤프 불러오는 중 (psql)"
+      start=$(date +%s)
+      zcat "$file" | docker exec -i "$cid" psql -q -v ON_ERROR_STOP=1 -U postgres -d postgres >/dev/null
+      echo "  $(( $(date +%s) - start ))초 걸림"
+      echo "▶ 결과: PostgreSQL"
+      docker exec -i "$cid" psql -q -U postgres -d postgres -At 2>&1 <<'SQL' | sed 's/^NOTICE:  //'
+DO $$
+DECLARE t record; c bigint; total bigint := 0; n int := 0;
+BEGIN
+  FOR t IN SELECT schemaname, tablename FROM pg_tables
+           WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1, 2 LOOP
+    EXECUTE format('SELECT count(*) FROM %I.%I', t.schemaname, t.tablename) INTO c;
+    RAISE NOTICE '  %', rpad(t.schemaname || '.' || t.tablename, 40) || lpad(c::text, 8) || '행';
+    total := total + c; n := n + 1;
+  END LOOP;
+  IF n = 0 THEN RAISE EXCEPTION '표가 하나도 없습니다'; END IF;
+  RAISE NOTICE '  ── 표 %개, 합계 %행', n, total;
+END $$;
+SQL
+      stop_tmp
+    }
+
     files=()
     if [[ -n ${2:-} ]]; then
       files=("$2")
@@ -207,6 +241,7 @@ SQL
       case $file in
         *-oracle.dmp.gz)     test_oracle "$file" ;;
         *-mongo.archive.gz)  test_mongo  "$file" ;;
+        *-postgres.sql.gz)   test_postgres "$file" ;;
         *.sql.gz)            test_mysql  "$file" ;;
         *) echo "  (모르는 형식이라 건너뜀)" ;;
       esac
