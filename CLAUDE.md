@@ -63,7 +63,7 @@
 
 - [x] **백업 설치** — 2026-12-12 완료. 한 달에 한 번 `sudo homelab-restore test`로 복구 시험
 - [ ] **제자리 공개 마무리** — 공공데이터 키 → 시간표 타이머 설치 → Cloudflare 터널 `jejari.donggyun.app` (`deploy/jejari/README.md` ⑤·⑥)
-- [ ] **제자리 DB 백업** — 백업 스크립트에 Oracle·Mongo 덤프 추가 (지금은 MySQL만)
+- [ ] **제자리 DB 백업 적용** — 스크립트는 완료(`3947f3c`, 서버에서 3종 복구 시험 성공). 남은 것: `sudo bash infra/backup/install.sh` 다시 + `/etc/homelab/backup.env`에 `ORACLE_TARGETS`·`MONGO_TARGETS`·`EXTRA_PATHS`(제자리 `.env`) 추가
 - [ ] **보안 업데이트 적용** — 점검 당시 23개(보안 4개) 대기: `sudo apt update && sudo apt upgrade -y`
 - [ ] **SSH 다듬기** — `X11Forwarding no`, `MaxAuthTries 3` (`/etc/ssh/sshd_config.d/`에 별도 파일로)
 - [ ] **cloudflared 지표 포트를 서버 안으로** — `*:20241` → `--metrics 127.0.0.1:20241`

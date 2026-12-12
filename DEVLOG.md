@@ -36,7 +36,7 @@
 
 1. ~~백업 설치~~ ✅ 2026-12-12
 2. **제자리 공개 마무리** (사용자, 집에서): `.env`에 공공데이터 키 → `sudo bash deploy/jejari/install.sh` → 첫 시간표 갱신 → Cloudflare 터널에 `jejari.donggyun.app → http://localhost:8084`
-3. **제자리 DB 백업**: `homelab-backup`은 MySQL만. Oracle(Data Pump)·Mongo(mongodump) 추가 — 공개해서 회원이 생기기 전에
+3. **제자리 DB 백업 적용** (사용자, sudo): 스크립트는 Oracle·Mongo까지 확장·시험 완료(`3947f3c`). `install.sh` 다시 + `backup.env`에 대상 추가 — 공개 전에
 4. 보안 업데이트 적용, SSH 다듬기
 5. Life Coach: 사용자별 인증 고친 뒤 배포 (지금은 공용 토큰 + `uid`만으로 남의 건강 기록 조회 가능)
 6. 데스크톱(브라우저로 쓰는 Ubuntu): 쓸 때만 켜는 방식, 상한 2.5GB — 프로젝트 배포 뒤 실제 메모리 보고
@@ -67,6 +67,18 @@
 ---
 
 ## 기록 (최신이 위)
+
+### 2026-12-12 · 서버 세션 (백업에 Oracle·MongoDB 추가)
+
+**한 일**
+- `infra/backup` (`3947f3c`): `ORACLE_TARGETS`(expdp) · `MONGO_TARGETS`(mongodump) 추가, 복구 시험이 최신 사본의 덤프 전부를 종류별로 시험
+- 서버에서 sudo 없이 시험(임시 설정, R2 끔): 덤프 3종 성공 → 복구 시험 Oracle 표 48개 2,024행 · Mongo 컬렉션 6개 · MySQL 표 58개 757행
+- 아직 실제 백업에는 미적용 (install.sh 재실행·backup.env 수정은 사용자 sudo)
+
+**실수 · 교훈**
+- Oracle 임시 컨테이너를 `--network none`으로 띄우면 기동 실패(ORA-00600 ksipc: 사설 IP 없음) → `--internal` 임시망
+- 새 Oracle DB에는 `DATA_PUMP_DIR` 폴더가 아직 없음 → 경로를 DB에 묻고 만든 뒤 덤프를 넣음
+- expdp는 표준 입력으로 비밀번호를 받지 않음 → `/ as sysdba` + `ORACLE_PDB_SID`로 비밀번호 없이
 
 ### 2026-12-12 · WMS 담당 세션 (Project01 웹 기능 보강)
 
