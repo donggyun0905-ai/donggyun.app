@@ -122,7 +122,8 @@
   /* 상단 바 */
   header.top{position:sticky;top:12px;z-index:5;margin:12px auto 0;max-width:960px;padding:0 20px}
   header.top .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px;padding:0 10px 0 20px;border-radius:16px}
-  header.top .brand{font-weight:700;color:var(--fg);flex:none}
+  header.top .brand{font-weight:700;color:var(--fg);flex:none;display:inline-flex;align-items:center;gap:9px}
+  header.top .brand img{display:block;border-radius:50%;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 40%,transparent)}
   header.top .brand:hover{text-decoration:none}
   header.top nav{display:flex;align-items:center;gap:4px;font-size:14px;min-width:0}
   header.top nav .links-scroll{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;
@@ -371,7 +372,7 @@
 
 <header class="top">
   <div class="bar glass">
-    <a class="brand" href="#top">강동균</a>
+    <a class="brand" href="#top"><img src="assets/favicon.svg" alt="" width="28" height="28">강동균</a>
     <nav aria-label="페이지 목차">
       <div class="links-scroll">
         <a href="#projects">프로젝트</a>
