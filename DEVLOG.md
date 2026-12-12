@@ -36,7 +36,6 @@
 
 1. ~~백업 설치~~ ✅ 2026-12-12
 2. **제자리 실제 시간표** (사용자, 집에서): `.env`에 공공데이터 키 → `sudo bash deploy/jejari/install.sh` → 첫 시간표 갱신. 그 전엔 오늘·내일 검색에 열차 없음 (터널 연결은 2026-12-12 완료)
-   - **Cloudflare "Always Use HTTPS" 꺼져 있음**: 모든 주소가 http로도 열림 → 로그인 쿠키(Secure) 깨짐. SSL/TLS → Edge Certificates에서 켜기 (사용자)
 3. **제자리 DB 백업 적용** (사용자, sudo): 스크립트는 Oracle·Mongo까지 확장·시험 완료(`3947f3c`). `install.sh` 다시 + `backup.env`에 대상 추가 — 공개 전에
 4. 보안 업데이트 적용, SSH 다듬기
 5. Life Coach: 사용자별 인증 고친 뒤 배포 (지금은 공용 토큰 + `uid`만으로 남의 건강 기록 조회 가능)

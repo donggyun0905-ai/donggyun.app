@@ -17,7 +17,7 @@
 | 계정 · 경로 | 작업 계정 `dg` (sudo 가능, **비밀번호 필요**) · 저장소 `/home/dg/hub/src` |
 | 자동 배포 | `dg` crontab: `*/5 * * * * git -C /home/dg/hub/src pull -q --ff-only` → `main`에 push하면 5분 안에 실제 사이트 반영 |
 | 서버에서 push | 이 저장소 전용 배포 키(쓰기). `origin`의 **push 주소만** `git@github-donggyun-app:…`(`~/.ssh/config` 별칭), pull은 https 그대로. 커밋 작성자는 저장소 설정 `Claude <noreply@anthropic.com>` |
-| 공개 | Cloudflare Tunnel (`tunnel-cloudflared-1` 컨테이너, 토큰 방식 → 공개 주소는 Cloudflare 대시보드에서 관리). 공유기 포트는 열지 않음 |
+| 공개 | Cloudflare Tunnel (`tunnel-cloudflared-1` 컨테이너, 토큰 방식 → 공개 주소는 Cloudflare 대시보드에서 관리). 공유기 포트는 열지 않음. **Always Use HTTPS 켬**(http → 301 https, 2026-12-12) |
 | 관리 접속 | Tailscale (실행 중) · SSH 키 로그인만, root 로그인 금지 |
 | 서비스 (모두 `127.0.0.1`) | 8081 사이트(nginx로 추정) · 8082 스펙 오디세이 · 8083 WMS 데모 · 8084 제자리(caddy) · 3000 Grafana · 9090 Prometheus · 9100 node_exporter · 8080/26089 미확인(`MainThread`, code-server로 추정) |
 | 외부에 열린 포트 | SSH 22 (집 네트워크·Tailscale에서만 닿음) · cloudflared 지표 `*:20241` |
@@ -63,7 +63,6 @@
 
 - [x] **백업 설치** — 2026-12-12 완료. 한 달에 한 번 `sudo homelab-restore test`로 복구 시험
 - [ ] **제자리 실제 시간표** — 공공데이터 키 → 시간표 타이머 설치 (`deploy/jejari/README.md` ⑤). 공개(`jejari.donggyun.app`)는 2026-12-12 완료
-- [ ] **Cloudflare "Always Use HTTPS" 켜기** — 지금 모든 주소가 http로도 열림 (로그인 쿠키 Secure가 http에선 안 됨)
 - [ ] **제자리 DB 백업 적용** — 스크립트는 완료(`3947f3c`, 서버에서 3종 복구 시험 성공). 남은 것: `sudo bash infra/backup/install.sh` 다시 + `/etc/homelab/backup.env`에 `ORACLE_TARGETS`·`MONGO_TARGETS`·`EXTRA_PATHS`(제자리 `.env`) 추가
 - [ ] **보안 업데이트 적용** — 점검 당시 23개(보안 4개) 대기: `sudo apt update && sudo apt upgrade -y`
 - [ ] **SSH 다듬기** — `X11Forwarding no`, `MaxAuthTries 3` (`/etc/ssh/sshd_config.d/`에 별도 파일로)
