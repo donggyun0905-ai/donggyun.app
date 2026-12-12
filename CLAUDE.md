@@ -19,7 +19,7 @@
 | 서버에서 push | 이 저장소 전용 배포 키(쓰기). `origin`의 **push 주소만** `git@github-donggyun-app:…`(`~/.ssh/config` 별칭), pull은 https 그대로. 커밋 작성자는 저장소 설정 `Claude <noreply@anthropic.com>` |
 | 공개 | Cloudflare Tunnel (`tunnel-cloudflared-1` 컨테이너, 토큰 방식 → 공개 주소는 Cloudflare 대시보드에서 관리). 공유기 포트는 열지 않음 |
 | 관리 접속 | Tailscale (실행 중) · SSH 키 로그인만, root 로그인 금지 |
-| 서비스 (모두 `127.0.0.1`) | 8081 사이트(nginx로 추정) · 8082 스펙 오디세이 · 8083 WMS 데모 · 3000 Grafana · 9090 Prometheus · 9100 node_exporter · 8080/26089 미확인(`MainThread`, code-server로 추정) |
+| 서비스 (모두 `127.0.0.1`) | 8081 사이트(nginx로 추정) · 8082 스펙 오디세이 · 8083 WMS 데모 · 8084 제자리(caddy) · 3000 Grafana · 9090 Prometheus · 9100 node_exporter · 8080/26089 미확인(`MainThread`, code-server로 추정) |
 | 외부에 열린 포트 | SSH 22 (집 네트워크·Tailscale에서만 닿음) · cloudflared 지표 `*:20241` |
 | 백업 | `homelab-backup.timer` 매일 03:30 · 스펙 오디세이 DB + `.env` → 서버 안 7일 + R2(`homelab-backup` 버킷) 암호화 사본. 설정 `/etc/homelab/backup.env` (2026-12-12 설치·복구 시험 성공) |
 | 디스코드 알림 | 백업 실패(`backup.env`) · 서버 로그인/실패 · Grafana 경보. **로그인 알림·Grafana 쪽 설정 위치는 아직 문서에 없음** |
@@ -32,6 +32,7 @@
 |---|---|
 | `site/` | 공개 사이트 (nginx가 이 폴더만 제공). `index.html` 한 파일 + `assets/` |
 | `deploy/spec-odyssey/` | 스펙 오디세이 데모 (Tomcat + MySQL, compose) |
+| `deploy/jejari/` | 제자리 데모 — 팀 저장소(`/home/dg/hub/jejari`, 정한 커밋) 위에 덧붙이는 설정. `.env`도 그 폴더에. [`README`](deploy/jejari/README.md) |
 | `deploy/wms/` | WMS 데모 — **다른 세션 담당. 먼저 [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md)를 읽을 것** |
 | `infra/` | 서버 점검(`inspect.sh`), DB 백업·복구 시험(`backup/`) — [`infra/README.md`](infra/README.md) |
 | `DEVLOG.md` | 개발일지 — 현재 상황 + 세션별 작업 기록 |
@@ -61,6 +62,8 @@
 ## 남은 할 일 (우선순위 순)
 
 - [x] **백업 설치** — 2026-12-12 완료. 한 달에 한 번 `sudo homelab-restore test`로 복구 시험
+- [ ] **제자리 공개 마무리** — 공공데이터 키 → 시간표 타이머 설치 → Cloudflare 터널 `jejari.donggyun.app` (`deploy/jejari/README.md` ⑤·⑥)
+- [ ] **제자리 DB 백업** — 백업 스크립트에 Oracle·Mongo 덤프 추가 (지금은 MySQL만)
 - [ ] **보안 업데이트 적용** — 점검 당시 23개(보안 4개) 대기: `sudo apt update && sudo apt upgrade -y`
 - [ ] **SSH 다듬기** — `X11Forwarding no`, `MaxAuthTries 3` (`/etc/ssh/sshd_config.d/`에 별도 파일로)
 - [ ] **cloudflared 지표 포트를 서버 안으로** — `*:20241` → `--metrics 127.0.0.1:20241`

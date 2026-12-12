@@ -18,13 +18,14 @@
 
 | 세션 | 어디서 | 맡은 일 | 상태 |
 |---|---|---|---|
-| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `ops`) | 서버 OS·보안·백업 ("남은 할 일" 위에서부터) | 백업 설치 완료. 다음: OS · 재구축 / 보안 업데이트 |
+| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `ops`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 서버 안에서 동작 중, **공개 전** (시간표 키·터널 연결 남음) |
 | WMS 담당 세션 | (다른 계정) | `deploy/wms` | 점검 세션이 먼저 배포함 → [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md) 확인 필요 |
 | 클라우드 세션 (디자인·점검) | claude.ai 클라우드 | 사이트 디자인, 서버 점검·백업 스크립트 작성 | 오늘 작업 마침. 포트폴리오 작업 때 다시 씀 |
 
 ### 서버에 지금 떠 있는 것
 
 - 사이트 `donggyun.app` · 스펙 오디세이 `spec.donggyun.app` · WMS 데모 `wms.donggyun.app` (오늘 처음 배포)
+- 제자리 `deploy/jejari` (2026-12-12): app·caddy·oracle·mongo·redis·kafka, `127.0.0.1:8084`. **아직 비공개** → [`deploy/jejari/README.md`](deploy/jejari/README.md) ⑤·⑥ 남음
 - Grafana · Prometheus · node_exporter (서버 안에서만)
 - 백업 `homelab-backup.timer` 매일 03:30 → 서버 안 7일 + Cloudflare R2 `homelab-backup` 버킷 (restic 암호화). 실패하면 디스코드 알림
 - tmux 세션 2개: `ops` = Remote Control(서버 세션용) · `claude` = **정체 미확인, 다른 세션 것일 수 있어 건드리지 말 것**
@@ -34,10 +35,21 @@
 자세한 목록과 방법은 [`CLAUDE.md`](CLAUDE.md)의 "남은 할 일".
 
 1. ~~백업 설치~~ ✅ 2026-12-12
-2. OS · 재구축 정리, 보안 업데이트 적용, SSH 다듬기 ← 서버 세션이 다음에 할 일
-3. 포트폴리오: 제자리 상세 페이지 (사이트 `백업` 카드 `준비 중` → 갱신 포함)
-4. 스펙 오디세이 `GROQ_API_KEY` (AI 기능 꺼져 있음)
-5. ufw, cloudflared 지표 포트 등 (선택)
+2. **제자리 공개 마무리** (사용자, 집에서): `.env`에 공공데이터 키 → `sudo bash deploy/jejari/install.sh` → 첫 시간표 갱신 → Cloudflare 터널에 `jejari.donggyun.app → http://localhost:8084`
+3. **제자리 DB 백업**: `homelab-backup`은 MySQL만. Oracle(Data Pump)·Mongo(mongodump) 추가 — 공개해서 회원이 생기기 전에
+4. 보안 업데이트 적용, SSH 다듬기
+5. Life Coach: 사용자별 인증 고친 뒤 배포 (지금은 공용 토큰 + `uid`만으로 남의 건강 기록 조회 가능)
+6. 데스크톱(브라우저로 쓰는 Ubuntu): 쓸 때만 켜는 방식, 상한 2.5GB — 프로젝트 배포 뒤 실제 메모리 보고
+7. 포트폴리오: 제자리 상세 페이지, 사이트 `백업` 카드 갱신
+8. 스펙 오디세이 `GROQ_API_KEY` (AI 기능 꺼져 있음) · ufw, cloudflared 지표 포트 등 (선택)
+
+### 프로젝트 배치 (2026-12-12 결정)
+
+| 어디 | 무엇 | 이유 |
+|---|---|---|
+| homelab | 사이트, 스펙 오디세이, WMS, **제자리**, Life Coach(보안 수정 후), 데스크톱(쓸 때만) | 완성된 데모를 안정적으로 보여 주는 곳 |
+| 오라클 무료 서버(ARM, 예정) | **Dativus + 로컬 LLM** | 계속 커지는 프로젝트. DB 미완성 → 서버 먼저 확보해 개발용으로 쓰다가 공개 |
+| Cloudflare Pages | Merge Conflict | 정적 게임, 이미 배포됨 |
 
 ### 확인이 필요한 것
 
@@ -54,6 +66,26 @@
 ---
 
 ## 기록 (최신이 위)
+
+### 2026-12-12 · 서버 세션 (프로젝트 배치 · 제자리 배포)
+
+**한 일**
+- 6개 저장소(Dativus, Life-Coach, project02, merge-conflict, Jejari, Project01)를 읽고 메모리 예산을 짬 → 위 "프로젝트 배치"
+- **제자리** `deploy/jejari/` (`fee29c4`, `016e6c2`): 팀 `compose.yaml` 위에 덧붙이는 방식. 팀 저장소는 `/home/dg/hub/jejari`에 정한 커밋(`58ba06a`)으로, 자동 pull 안 함
+  - 앱 컨테이너화(화면 npm → gradle bootJar → JRE), Caddy는 내부 http만(HTTPS는 Cloudflare), DB·Kafka 포트 안 엶, 팀 모니터링 끔, 메모리 상한
+  - `.env`는 서버에서 `make-env.sh`로 새로 생성 (팀 비밀값 안 가져옴)
+  - 결과: 앱 11초 기동, health UP, `/actuator/prometheus` 404, 실제 메모리 합계 약 3.8GB (Oracle 2.5GB)
+  - 방문자 IP: cloudflared → Docker 게이트웨이(.1) → caddy(.10) → 앱. `Cf-Connecting-Ip`로 실제 IP 확인함
+- 서버 세션 push용 배포 키 (`b7a6734`)
+
+**정한 것**
+- 제자리는 팀 서버가 내려가서 내 서버에 **별도 데모**로. 팀원에게는 알리기만
+- 제자리 시간표는 실제 KTX(공공데이터 TAGO). 위험 점수 모델·정합성 점검·매크로 실행기는 첫 배포에서 뺌
+- Dativus는 홈서버에 올리지 않음 (커지는 프로젝트 + LLM → 오라클)
+
+**실수 · 교훈**
+- 꺼 둔 서비스(profiles)도 compose가 `${VAR:?}` 필수값을 검사함 → 쓰지 않는 값도 `.env`에 넣어야 함
+- `useradd --system`은 홈 폴더를 안 만듦 → 앱의 `~/.jejari` 디스크 버퍼가 꺼짐. `--create-home` + 볼륨으로 고침
 
 ### 2026-12-12 · 서버 세션 (백업 설치)
 
