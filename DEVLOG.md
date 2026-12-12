@@ -18,7 +18,7 @@
 
 | 세션 | 어디서 | 맡은 일 | 상태 |
 |---|---|---|---|
-| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `ops`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 **공개됨**, 백업 적용됨 (실제 시간표 남음) |
+| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `claude`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 **공개됨**, 백업 적용됨 (실제 시간표 남음) |
 | WMS 담당 세션 | 클라우드 세션 (다른 계정) | `deploy/wms`, Project01 `web` 브랜치 | 웹 기능 보강(`f1885e3`) + 데모 데이터 보정 **서버 반영·확인 완료** (2026-12-12) → [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md) |
 | 클라우드 세션 (디자인·점검) | claude.ai 클라우드 | 사이트 디자인, 서버 점검·백업 스크립트 작성 | 오늘 작업 마침. 포트폴리오 작업 때 다시 씀 |
 
@@ -28,7 +28,8 @@
 - 제자리 `deploy/jejari` (2026-12-12): app·caddy·oracle·mongo·redis·kafka, `127.0.0.1:8084` → **`jejari.donggyun.app` 공개(2026-12-12)**. 실제 시간표(README ⑤) 남음 → [`deploy/jejari/README.md`](deploy/jejari/README.md)
 - Grafana · Prometheus · node_exporter (서버 안에서만)
 - 백업 `homelab-backup.timer` 매일 03:30 → 서버 안 7일 + Cloudflare R2 `homelab-backup` 버킷 (restic 암호화). 실패하면 디스코드 알림
-- tmux 세션 2개: `ops` = Remote Control(서버 세션용) · `claude` = **정체 미확인, 다른 세션 것일 수 있어 건드리지 말 것**
+- tmux 세션 `claude` = Remote Control(서버 세션). 2026-12-12 확인: `ops`는 없음
+- code-server (VS Code) `127.0.0.1:8080` (+26089 보조), `dg`로 실행
 
 ### 남은 할 일 (우선순위)
 
@@ -59,8 +60,6 @@
 - [ ] 서버 로그인 알림·Grafana 경보(디스코드)가 어디에 설정돼 있는지 문서로 남기기
 - [ ] 백업 비밀번호·R2 키를 디스코드 임시 보관 → 비밀번호 관리자로 옮기기 (사용자)
 - [ ] Cloudflare 사용자 API 토큰 `Edit Cloudflare Workers`(모든 버킷 관리자 권한)가 아직 필요한지
-- [ ] tmux `claude` 세션이 무엇인지
-- [ ] 서버 포트 8080 · 26089 (`MainThread`) 정체
 - [ ] 사이트 타임라인의 Dativus 기간(지금은 "2026"만), 연락처 공개 여부
 - [ ] GitHub에 남은 `redesign-calm` 브랜치 지울지 (이미 `main`에 합쳐짐)
 

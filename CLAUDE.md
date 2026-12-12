@@ -19,7 +19,7 @@
 | 서버에서 push | 이 저장소 전용 배포 키(쓰기). `origin`의 **push 주소만** `git@github-donggyun-app:…`(`~/.ssh/config` 별칭), pull은 https 그대로. 커밋 작성자는 저장소 설정 `Claude <noreply@anthropic.com>` |
 | 공개 | Cloudflare Tunnel (`tunnel-cloudflared-1` 컨테이너, 토큰 방식 → 공개 주소는 Cloudflare 대시보드에서 관리). 공유기 포트는 열지 않음. **Always Use HTTPS 켬**(http → 301 https, 2026-12-12) |
 | 관리 접속 | Tailscale (실행 중) · SSH 키 로그인만, root 로그인 금지 |
-| 서비스 (모두 `127.0.0.1`) | 8081 사이트(nginx로 추정) · 8082 스펙 오디세이 · 8083 WMS 데모 · 8084 제자리(caddy) · 3000 Grafana · 9090 Prometheus · 9100 node_exporter · 8080/26089 미확인(`MainThread`, code-server로 추정) |
+| 서비스 (모두 `127.0.0.1`) | 8081 사이트(nginx로 추정) · 8082 스펙 오디세이 · 8083 WMS 데모 · 8084 제자리(caddy) · 3000 Grafana · 9090 Prometheus · 9100 node_exporter · 8080/26089 code-server (`dg`, 26089는 보조 프로세스) |
 | 외부에 열린 포트 | SSH 22 (집 네트워크·Tailscale에서만 닿음) · cloudflared 지표 `*:20241` |
 | 백업 | `homelab-backup.timer` 매일 03:30 · 스펙 오디세이(MySQL)·제자리(Oracle·MongoDB) DB + `.env` → 서버 안 7일 + R2(`homelab-backup` 버킷) 암호화 사본. 설정 `/etc/homelab/backup.env` (2026-12-12 설치·복구 시험 성공) |
 | 디스코드 알림 | 백업 실패(`backup.env`) · 서버 로그인/실패 · Grafana 경보. **로그인 알림·Grafana 쪽 설정 위치는 아직 문서에 없음** |
@@ -67,7 +67,6 @@
 - [ ] **SSH 다듬기** — `X11Forwarding no`, `MaxAuthTries 3` (`/etc/ssh/sshd_config.d/`에 별도 파일로)
 - [ ] **cloudflared 지표 포트를 서버 안으로** — `*:20241` → `--metrics 127.0.0.1:20241`
 - [ ] **ufw 켜기 (선택)** — 들어오는 연결 기본 차단, Tailscale·집 네트워크 SSH만 허용. 잠김 방지 순서 지킬 것
-- [ ] 8080·26089 포트의 정체 확인
 - [ ] 스펙 오디세이 `GROQ_API_KEY` (비어 있어 AI 기능 꺼짐 — 키는 서버 `.env`에만)
 - [ ] `systemd-networkd-wait-online` 실패 정리 (부팅 지연만 생김, 급하지 않음)
 - [ ] 끝나면 사이트 "서버" 섹션의 `준비 중` 카드(백업, OS · 재구축)를 갱신
