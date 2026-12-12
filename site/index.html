@@ -321,6 +321,16 @@
     background:#ff5f57;box-shadow:16px 0 #febc2e,32px 0 #28c840}
   pre.diagram.term::after{content:"homelab — bash";position:absolute;top:9px;left:0;right:0;text-align:center;font-size:11.5px;color:#6f8a7c}
 
+  /* 프로젝트 로고: 어느 테마에서도 잘 보이게 흰 타일 위에 */
+  .ttl{display:flex;align-items:center;gap:18px}
+  .plogo{flex:none;width:72px;height:72px;border-radius:18px;overflow:hidden;background:#fff;display:grid;place-items:center;
+    box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c,var(--accent)) 35%,transparent),0 6px 18px rgba(20,30,50,.14)}
+  .plogo img{width:100%;height:100%;object-fit:contain;display:block}
+  .plogo.pad img{padding:9px}
+  .plogo.pad-s img{padding:4px}
+  .plogo.sm{width:52px;height:52px;border-radius:14px}
+  .card .ttl{gap:14px;margin-bottom:2px}
+  .card .ttl h3{margin:0}
   @media (max-width:720px){
     .cols,.grid2{grid-template-columns:1fr}
     .hero{padding:32px 22px;margin-top:24px}
@@ -334,6 +344,8 @@
     .themed .deco{width:80px;height:80px}
     .feature.themed .deco{width:120px;height:120px}
     .t-note{padding-left:34px}
+    .feature .plogo{width:56px;height:56px;border-radius:15px}
+    .ttl{gap:14px}
     .t-note::before{left:18px}
   }
   @media (prefers-reduced-motion: reduce){ *{transition:none!important} html{scroll-behavior:auto} }
@@ -405,11 +417,11 @@
     <!-- 제자리 -->
     <article class="feature glass themed t-rail"><span class="deco" aria-hidden="true"></span>
       <div class="head">
-        <div>
+        <div class="ttl"><span class="plogo pad-s"><img src="assets/logos/jejari.svg" alt="제자리 로고" width="72" height="72" loading="lazy"></span><div>
           <div class="no">01</div>
           <h3>제자리<small>Jejari</small></h3>
           <p class="sub">명절 열차 공정 예매 시스템 — 몰리는 예매 속에서도 한 좌석은 한 사람에게</p>
-        </div>
+        </div></div>
         <div class="links">
           <a class="btn neu" href="https://github.com/BrainSaver/Jejari">GitHub ↗</a>
           <a class="btn neu" href="https://jejari.pages.dev">문서 사이트 ↗</a>
@@ -449,11 +461,11 @@
     <!-- Dativus -->
     <article class="feature glass themed t-graph"><span class="deco" aria-hidden="true"></span>
       <div class="head">
-        <div>
+        <div class="ttl"><span class="plogo pad"><img src="assets/logos/dativus.png" alt="Dativus 로고" width="72" height="72" loading="lazy"></span><div>
           <div class="no">02</div>
           <h3>Dativus<small>다티부스</small></h3>
           <p class="sub">LangGraph 멀티 에이전트 AI 워크스페이스 — 질문에 맞는 에이전트를 골라 답하고 스스로 검토</p>
-        </div>
+        </div></div>
         <div class="links">
           <a class="btn neu" href="https://github.com/carrot-Dativus/Dativus">GitHub ↗</a>
         </div>
@@ -492,11 +504,11 @@
     <!-- 스펙 오디세이 -->
     <article class="feature glass themed t-voyage"><span class="deco" aria-hidden="true"></span>
       <div class="head">
-        <div>
+        <div class="ttl"><span class="plogo pad-s"><img src="assets/logos/spec-odyssey.png" alt="스펙 오디세이 로고" width="72" height="72" loading="lazy"></span><div>
           <div class="no">03</div>
           <h3>스펙 오디세이<small>Spec Odyssey</small></h3>
           <p class="sub">취업 준비생 스펙 진단 → 목표 직무까지 순서 있는 로드맵을 제시하는 웹 서비스</p>
-        </div>
+        </div></div>
         <div class="links">
           <a class="btn neu" href="https://spec.donggyun.app">데모 사이트 ↗</a>
           <a class="btn neu" href="https://github.com/donggyun0905-ai/donggyun0905-ai-project02">GitHub ↗</a>
@@ -538,7 +550,7 @@
     <div class="sec-title"><h2>그 밖의 작업</h2><span>보조 프로젝트와 실험</span></div>
     <div class="grid2">
       <article class="card glass themed t-health"><span class="deco" aria-hidden="true"></span>
-        <h3>Life Coach</h3>
+        <div class="ttl"><span class="plogo sm"><img src="assets/logos/life-coach.png" alt="Life Coach 로고" width="72" height="72" loading="lazy"></span><h3>Life Coach</h3></div>
         <div class="meta"><span>2025.09 – 2025.12</span><span>캡스톤</span></div>
         <p>어르신 헬스케어. Android(Health Connect)가 15분마다 걸음·심박·수면 데이터를 모아 FastAPI로 보내고, React 대시보드에서 보호자와 공유합니다. 알약 사진 AI 분석 포함.</p>
         <div class="tags"><span>Kotlin</span><span>WorkManager</span><span>FastAPI</span><span>PostgreSQL</span><span>React</span></div>
@@ -546,7 +558,7 @@
       </article>
 
       <article class="card glass themed t-ware"><span class="deco" aria-hidden="true"></span>
-        <h3>물류 창고 재고 추적</h3>
+        <div class="ttl"><span class="plogo sm"><img src="assets/logos/wms.png" alt="DownMart 로고" width="72" height="72" loading="lazy"></span><h3>물류 창고 재고 추적</h3></div>
         <div class="meta"><span>2026.08 – 2026.09</span><span>팀 2명</span></div>
         <p>프레임워크 없이 순수 Java + JDBC로 입고·출고·이동·반품을 구현. 트랜잭션 경계와 <span class="mono">SELECT … FOR UPDATE</span> 행 잠금, FIFO/FEFO 출고를 직접 다뤘습니다.</p>
         <div class="tags"><span>Java</span><span>JDBC</span><span>MySQL</span><span>Tomcat Servlet</span></div>
@@ -555,7 +567,7 @@
       </article>
 
       <article class="card glass themed t-conflict"><span class="deco" aria-hidden="true"></span>
-        <h3>Merge Conflict<small>사이드 실험</small></h3>
+        <div class="ttl"><span class="plogo sm"><img src="assets/logos/merge-conflict.svg" alt="Merge Conflict 로고" width="72" height="72" loading="lazy"></span><h3>Merge Conflict<small>사이드 실험</small></h3></div>
         <p>천사 상사와 악마 상사 사이에서 Git·Kafka·SQL 업무를 해결하며 성장하는 브라우저 게임. 세계관, 미션 구조, 직급 성장 등 <b>게임 기획을 직접</b> 했습니다.</p>
         <div class="note">구현은 AI에게 맡기고, 저는 기획·지시·플레이 검증을 맡은 <b>AI 협업 실험</b>입니다. 무엇을 맡기고 무엇을 직접 판단해야 하는지 배웠습니다.</div>
         <div class="tags"><span>Vue 3</span><span>TypeScript</span><span>Cloudflare Pages</span></div>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Merge Conflict: two branches merging, one conflict -->
+  <rect width="32" height="32" rx="8" fill="#121417" />
+  <g fill="none" stroke-linecap="round" stroke-width="2.6">
+    <path d="M16 15V8" stroke="#8fcdf0" />
+    <path d="M9 22.5v-1.5c0-3.5 3-6 7-6" stroke="#8fcdf0" />
+    <path d="M23 22.5v-1.5c0-3.5-3-6-7-6" stroke="#ffffff" />
+  </g>
+  <circle cx="16" cy="7.5" r="3" fill="#8fcdf0" />
+  <circle cx="9" cy="23.5" r="2.5" fill="#121417" stroke="#8fcdf0" stroke-width="2.2" />
+  <circle cx="23" cy="23.5" r="2.5" fill="#121417" stroke="#ffffff" stroke-width="2.2" />
+  <path d="M22 6.5l3 3m0-3l-3 3" stroke="#ff6b5e" stroke-width="2" stroke-linecap="round" />
+</svg>
