@@ -52,6 +52,9 @@ JEJARI_ADMIN_BOOTSTRAP_PASSWORD=Adm!$(alnum 20)
 # 관리자 화면 "배포" 버튼 — 이 서버에서는 끔 (서버 명령을 화면에서 실행하는 기능)
 JEJARI_OPS_DEPLOY_ENABLED=false
 
+# 팀 compose의 grafana(이 서버에서는 꺼 둠)가 값을 요구해서 넣어 둔 무작위 값. 쓰이지 않음
+GRAFANA_ADMIN_PASSWORD=$(alnum)
+
 # 공공데이터포털 서비스 키 (실제 KTX 시간표, jejari-tago.timer가 씀) — 채우기
 DATA_GO_KR_KEY_DEC=
 # 챗봇 (선택). 비우면 챗봇만 꺼짐
