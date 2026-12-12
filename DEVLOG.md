@@ -19,7 +19,7 @@
 | 세션 | 어디서 | 맡은 일 | 상태 |
 |---|---|---|---|
 | 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `ops`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 서버 안에서 동작 중, **공개 전** (시간표 키·터널 연결 남음) |
-| WMS 담당 세션 | 클라우드 세션 (다른 계정) | `deploy/wms`, Project01 `web` 브랜치 | 웹 기능 보강(`46d64a8`) push 완료 · **서버 재빌드 대기** → [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md) |
+| WMS 담당 세션 | 클라우드 세션 (다른 계정) | `deploy/wms`, Project01 `web` 브랜치 | 웹 기능 보강(`f1885e3`) + 데모 데이터 보정 push 완료 · **서버 재빌드 대기** → [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md) |
 | 클라우드 세션 (디자인·점검) | claude.ai 클라우드 | 사이트 디자인, 서버 점검·백업 스크립트 작성 | 오늘 작업 마침. 포트폴리오 작업 때 다시 씀 |
 
 ### 서버에 지금 떠 있는 것
@@ -53,7 +53,7 @@
 
 ### 확인이 필요한 것
 
-- [ ] WMS 새 버전 반영: 서버에서 `cd ~/hub/src/deploy/wms && docker compose up -d --build` (DB·`.env` 유지)
+- [ ] WMS 새 버전 반영: 서버에서 `cd ~/hub/src/deploy/wms && docker compose down -v && docker compose up -d --build` (데모 DB를 새로 만듦, `.env` 유지)
 - [ ] WMS 데모 `admin` / `1234` 로그인 되는지
 - [ ] WMS 매일 04:00 초기화 cron 등록됐는지 — 2026-12-12 서버 세션 확인: `dg` crontab에는 자동 배포 한 줄만 있음 (root crontab은 미확인)
 - [ ] 서버 로그인 알림·Grafana 경보(디스코드)가 어디에 설정돼 있는지 문서로 남기기
@@ -89,6 +89,10 @@
   - master의 DAO·서비스 수정(HikariCP 등) 반영
 - `deploy/wms/Dockerfile`: `WMS_REF` → `46d64a8`, 글꼴 클래스패스 복사
 - 로컬 Docker로 같은 설정 빌드 후 Playwright로 확인 (전 화면 JS 오류 0)
+
+- 2차 (`f1885e3`): 남은 차이 전수 점검 → 실시간 갱신(메인 카드·그래프, 품목 총재고, 구역 사용량), 품목 후보 자동 갱신,
+  이동 화면 출발 창고(재고 있는 창고만), 입고 삭제 버튼 관리자만, 승인 화면 체크·입력 유지, 알림→승인 탭 바로 열기
+- `deploy/wms/demo-data.sql`: 시드 날짜를 DB 만드는 날 기준으로 이동 + "데이터 초기화" 기준점 생성 (전엔 버튼이 동작 안 함)
 
 **남은 것**: 서버 재빌드 1회 (위 "확인이 필요한 것")
 
