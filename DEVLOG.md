@@ -50,7 +50,7 @@
 |---|---|---|
 | homelab | 사이트, 스펙 오디세이, WMS, **제자리**, Life Coach(보안 수정 후), 데스크톱(쓸 때만) | 완성된 데모를 안정적으로 보여 주는 곳 |
 | 오라클 무료 서버(ARM, 예정) | **Dativus + 로컬 LLM** | 계속 커지는 프로젝트. DB 미완성 → 서버 먼저 확보해 개발용으로 쓰다가 공개 |
-| Cloudflare Pages | Merge Conflict | 정적 게임, 이미 배포됨 |
+| Cloudflare Pages | Merge Conflict (`game.donggyun.app`) | 정적 게임, 이미 배포됨 |
 
 ### 확인이 필요한 것
 
@@ -66,6 +66,13 @@
 ---
 
 ## 기록 (최신이 위)
+
+### 2026-12-12 · WMS 담당 세션 (Merge Conflict 도메인)
+
+**한 일**
+- 사용자가 Cloudflare Pages `merge-conflict` 프로젝트에 사용자 설정 도메인 `game.donggyun.app` 연결 (CNAME `game` → `merge-conflict.pages.dev`, 자동 생성). 접속 확인함
+- 사이트 Merge Conflict 카드 "플레이하기" 버튼 → `https://game.donggyun.app` (예전 `merge-conflict.pages.dev`도 계속 동작)
+- 서버·터널과는 무관 (Pages가 직접 서비스)
 
 ### 2026-12-12 · 서버 세션 (백업에 Oracle·MongoDB 추가)
 
