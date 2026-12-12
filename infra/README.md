@@ -32,7 +32,7 @@ less ~/inspect.txt          # 공유하기 전에 꼭 한 번 훑어보기
 
 ```
 매일 03:30 (systemd 타이머)
-  └─ 운영 중인 MySQL을 멈추지 않고 덤프 (--single-transaction)
+  └─ 운영 중인 DB를 멈추지 않고 덤프 (MySQL --single-transaction · Oracle expdp flashback_time · mongodump)
        ├─ 서버 안:  /var/backups/homelab/dumps/   7일 보관
        └─ 집 밖:    restic → Cloudflare R2         올리기 전에 암호화, 일 7 · 주 4 · 월 6개 보관
   └─ 실패하면 디스코드 알림 · 일요일마다 사본 무결성 검사
@@ -40,7 +40,9 @@ less ~/inspect.txt          # 공유하기 전에 꼭 한 번 훑어보기
 
 | 대상 | 백업 | 이유 |
 |---|---|---|
-| 스펙 오디세이 DB (`spec_odyssey`) | ✅ | 실제 가입자 데이터가 쌓임 |
+| 스펙 오디세이 DB (`spec_odyssey`, MySQL) | ✅ `DB_TARGETS` | 실제 가입자 데이터가 쌓임 |
+| 제자리 Oracle (`JEJARI` 스키마) | ✅ `ORACLE_TARGETS` | 회원·예매. Data Pump(expdp), 일관된 스냅샷 |
+| 제자리 MongoDB (`jejari`) | ✅ `MONGO_TARGETS` | 행동 로그·위험 점수 |
 | WMS 데모 DB | ❌ | 공개 데모라 매일 04:00 시드 상태로 초기화됨 (시드는 Project01 저장소에 있음) |
 | 각 앱의 `.env` (선택) | ✅ `EXTRA_PATHS` | 서버를 새로 만들 때 필요. restic에서 암호화됨 |
 
@@ -111,7 +113,29 @@ sudo homelab-restore test
 | 복구 시험 (운영 DB는 안 건드림) | `sudo homelab-restore test` |
 | 사본 내려받기 | `sudo homelab-restore fetch [사본ID] [폴더]` |
 
-복구 시험은 **외부와 연결되지 않은 임시 MySQL 컨테이너**에 덤프를 넣어 보고, 끝나면 지웁니다. 한 달에 한 번쯤 돌려 보길 권합니다.
+복구 시험은 **외부와 연결되지 않은 임시 DB 컨테이너**(MySQL·Oracle·MongoDB)에 덤프를 넣어 보고, 끝나면 지웁니다. 한 달에 한 번쯤 돌려 보길 권합니다.
+Oracle 시험은 임시 컨테이너가 잠깐 메모리를 약 2.5GB 씁니다 (몇 분).
+
+### 제자리(Oracle·MongoDB) 되돌리기 (실제 장애 때만)
+
+```bash
+sudo homelab-restore fetch latest /tmp/restore
+cd /home/dg/hub/jejari
+docker compose stop app                         # 앱만 멈춤 (DB는 켜 둠)
+
+# Oracle: 기존 스키마를 지우고 덤프로 다시 만든다 (비밀번호 없이 컨테이너 안 OS 인증)
+sudo zcat /tmp/restore/var/backups/homelab/latest/jejari-oracle.dmp.gz \
+  | docker compose exec -T oracle bash -c 'cat > "$(echo /opt/oracle/admin/*/dpdump/*/)restore.dmp"'
+docker compose exec -T -e ORACLE_PDB_SID=FREEPDB1 oracle bash -c \
+  'impdp "\"/ as sysdba\"" directory=DATA_PUMP_DIR dumpfile=restore.dmp schemas=JEJARI table_exists_action=replace'
+
+# MongoDB: 덤프에 든 컬렉션은 지우고 다시 넣는다
+sudo zcat /tmp/restore/var/backups/homelab/latest/jejari-mongo.archive.gz \
+  | docker compose exec -T mongo sh -c 'mongorestore --drop --archive -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin'
+
+docker compose start app
+sudo rm -rf /tmp/restore
+```
 
 ### 운영 DB 되돌리기 (실제 장애 때만)
 

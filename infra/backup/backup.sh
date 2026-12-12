@@ -18,7 +18,11 @@ set -a
 . "$CONF"
 set +a
 
-: "${DB_TARGETS:?backup.env에 DB_TARGETS가 필요합니다}"
+DB_TARGETS=${DB_TARGETS:-}          # MySQL     "compose프로젝트:DB이름 ..."
+ORACLE_TARGETS=${ORACLE_TARGETS:-}  # Oracle    "compose프로젝트:스키마 ..."   (서비스 이름 oracle)
+MONGO_TARGETS=${MONGO_TARGETS:-}    # MongoDB   "compose프로젝트:DB이름 ..."   (서비스 이름 mongo)
+ORACLE_PDB=${ORACLE_PDB:-FREEPDB1}
+[[ -n "$DB_TARGETS$ORACLE_TARGETS$MONGO_TARGETS" ]] || { echo "backup.env에 DB_TARGETS·ORACLE_TARGETS·MONGO_TARGETS 중 하나는 필요합니다" >&2; exit 2; }
 LOCAL_DIR=${LOCAL_DIR:-/var/backups/homelab}
 LOCAL_KEEP_DAYS=${LOCAL_KEEP_DAYS:-7}
 KEEP_DAILY=${KEEP_DAILY:-7}
@@ -50,18 +54,31 @@ exec 9>"$LOCAL_DIR/.lock"
 flock -n 9 || { log "다른 백업이 이미 실행 중이라 건너뜁니다"; exit 0; }
 
 # ── 1. DB 덤프 ──
-# DB_TARGETS="compose프로젝트:DB이름 ..."  예) "spec-odyssey:spec_odyssey"
-# 컨테이너는 compose가 붙이는 라벨로 찾는다 (컨테이너 이름이 바뀌어도 동작)
-rm -f "$LATEST_DIR"/*.sql.gz
+# 컨테이너는 compose가 붙이는 라벨(프로젝트·서비스 이름)로 찾는다 (컨테이너 이름이 바뀌어도 동작)
+find_cid() { # $1=프로젝트 $2=서비스
+  local cid
+  cid=$(docker ps -q --filter "label=com.docker.compose.project=$1" \
+                     --filter "label=com.docker.compose.service=$2")
+  if [[ -z $cid ]]; then
+    log "DB 컨테이너를 찾지 못했습니다: 프로젝트 $1 (서비스 이름 $2)" >&2
+    return 1
+  fi
+  echo "$cid"
+}
+# 다 쓴 .part를 날짜별 폴더와 latest/ 에 둔다
+keep() { # $1=.part 없는 최종 경로  $2=latest 안 이름
+  mv "$1.part" "$1"
+  cp "$1" "$LATEST_DIR/$2"
+  log "덤프 완료: $1 ($(du -h "$1" | cut -f1))"
+}
+
+rm -f "$LATEST_DIR"/*.gz
+
+# MySQL — DB_TARGETS="compose프로젝트:DB이름 ..."  예) "spec-odyssey:spec_odyssey"  (서비스 이름 db)
 for target in $DB_TARGETS; do
   project=${target%%:*}
   db=${target#*:}
-  cid=$(docker ps -q --filter "label=com.docker.compose.project=$project" \
-                     --filter "label=com.docker.compose.service=db")
-  if [[ -z $cid ]]; then
-    log "DB 컨테이너를 찾지 못했습니다: 프로젝트 $project (서비스 이름 db)"
-    false
-  fi
+  cid=$(find_cid "$project" db)
 
   out=$DUMP_DIR/$project-$STAMP.sql.gz
   log "덤프 시작: $project / $db"
@@ -77,13 +94,54 @@ for target in $DB_TARGETS; do
     log "덤프가 중간에 끊겼습니다: $out.part"
     false
   fi
-  mv "$out.part" "$out"
-  cp "$out" "$LATEST_DIR/$project.sql.gz"
-  log "덤프 완료: $out ($(du -h "$out" | cut -f1))"
+  keep "$out" "$project.sql.gz"
+done
+
+# Oracle — ORACLE_TARGETS="compose프로젝트:스키마 ..."  예) "jejari:JEJARI"  (서비스 이름 oracle)
+# Data Pump(expdp)로 스키마 하나를 덤프. 비밀번호 없이 컨테이너 안 OS 인증(/ as sysdba) + ORACLE_PDB_SID로 PDB에 붙는다
+# flashback_time=systimestamp: 덤프 시작 시점의 일관된 스냅샷 (운영 중에도 표끼리 어긋나지 않게)
+for target in $ORACLE_TARGETS; do
+  project=${target%%:*}
+  schema=${target#*:}
+  cid=$(find_cid "$project" oracle)
+
+  out=$DUMP_DIR/$project-oracle-$STAMP.dmp.gz
+  log "덤프 시작: $project / Oracle $ORACLE_PDB.$schema"
+  docker exec -e ORACLE_PDB_SID="$ORACLE_PDB" "$cid" bash -c '
+      expdp "\"/ as sysdba\"" schemas="$1" directory=DATA_PUMP_DIR \
+        dumpfile=homelab-backup.dmp logfile=homelab-backup.log reuse_dumpfiles=y flashback_time=systimestamp >/dev/null 2>&1
+      d=$(dirname /opt/oracle/admin/*/dpdump/*/homelab-backup.log)
+      grep -q "successfully completed" "$d/homelab-backup.log" || { tail -n 5 "$d/homelab-backup.log" >&2; exit 1; }' sh "$schema"
+  # 덤프 파일을 꺼내 압축하고, 컨테이너 안 파일은 지운다
+  docker exec "$cid" bash -c 'cat /opt/oracle/admin/*/dpdump/*/homelab-backup.dmp' | gzip -n -6 > "$out.part"
+  docker exec "$cid" bash -c 'rm -f /opt/oracle/admin/*/dpdump/*/homelab-backup.dmp'
+  gzip -t "$out.part"
+  [[ $(zcat "$out.part" | wc -c) -gt 0 ]] || { log "Oracle 덤프가 비었습니다: $out.part"; false; }
+  keep "$out" "$project-oracle.dmp.gz"
+done
+
+# MongoDB — MONGO_TARGETS="compose프로젝트:DB이름 ..."  예) "jejari:jejari"  (서비스 이름 mongo)
+# 관리자 비밀번호는 컨테이너 환경 변수 → 컨테이너 안 임시 설정 파일로만 넘긴다 (명령줄에 안 남게)
+for target in $MONGO_TARGETS; do
+  project=${target%%:*}
+  db=${target#*:}
+  cid=$(find_cid "$project" mongo)
+
+  out=$DUMP_DIR/$project-mongo-$STAMP.archive.gz
+  log "덤프 시작: $project / MongoDB $db"
+  docker exec "$cid" sh -c '
+      umask 077; c=$(mktemp)
+      printf "password: \"%s\"\n" "$MONGO_INITDB_ROOT_PASSWORD" > "$c"
+      mongodump --quiet --config "$c" --username "${MONGO_INITDB_ROOT_USERNAME:-root}" --authenticationDatabase admin \
+        --db "$1" --archive
+      rc=$?; rm -f "$c"; exit $rc' sh "$db" | gzip -n -6 > "$out.part"
+  gzip -t "$out.part"
+  [[ $(zcat "$out.part" | wc -c) -gt 0 ]] || { log "MongoDB 덤프가 비었습니다: $out.part"; false; }
+  keep "$out" "$project-mongo.archive.gz"
 done
 
 # 서버 안 보관 기간이 지난 덤프 정리
-find "$DUMP_DIR" -name '*.sql.gz' -mtime +"$LOCAL_KEEP_DAYS" -print -delete | sed 's/^/정리: /'
+find "$DUMP_DIR" -name '*.gz' -mtime +"$LOCAL_KEEP_DAYS" -print -delete | sed 's/^/정리: /'
 
 # ── 2. 집 밖 사본 (restic: 올리기 전에 암호화, 바뀐 부분만 전송) ──
 if [[ -n ${RESTIC_REPOSITORY:-} ]]; then
