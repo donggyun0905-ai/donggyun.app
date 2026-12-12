@@ -16,6 +16,7 @@
 |---|---|
 | 계정 · 경로 | 작업 계정 `dg` (sudo 가능, **비밀번호 필요**) · 저장소 `/home/dg/hub/src` |
 | 자동 배포 | `dg` crontab: `*/5 * * * * git -C /home/dg/hub/src pull -q --ff-only` → `main`에 push하면 5분 안에 실제 사이트 반영 |
+| 서버에서 push | 이 저장소 전용 배포 키(쓰기). `origin`의 **push 주소만** `git@github-donggyun-app:…`(`~/.ssh/config` 별칭), pull은 https 그대로. 커밋 작성자는 저장소 설정 `Claude <noreply@anthropic.com>` |
 | 공개 | Cloudflare Tunnel (`tunnel-cloudflared-1` 컨테이너, 토큰 방식 → 공개 주소는 Cloudflare 대시보드에서 관리). 공유기 포트는 열지 않음 |
 | 관리 접속 | Tailscale (실행 중) · SSH 키 로그인만, root 로그인 금지 |
 | 서비스 (모두 `127.0.0.1`) | 8081 사이트(nginx로 추정) · 8082 스펙 오디세이 · 8083 WMS 데모 · 3000 Grafana · 9090 Prometheus · 9100 node_exporter · 8080/26089 미확인(`MainThread`, code-server로 추정) |
