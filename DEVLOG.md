@@ -19,12 +19,12 @@
 | 세션 | 어디서 | 맡은 일 | 상태 |
 |---|---|---|---|
 | 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `ops`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 **공개됨**, 백업 적용됨 (실제 시간표 남음) |
-| WMS 담당 세션 | 클라우드 세션 (다른 계정) | `deploy/wms`, Project01 `web` 브랜치 | 웹 기능 보강(`f1885e3`) + 데모 데이터 보정 push 완료 · **서버 재빌드 대기** → [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md) |
+| WMS 담당 세션 | 클라우드 세션 (다른 계정) | `deploy/wms`, Project01 `web` 브랜치 | 웹 기능 보강(`f1885e3`) + 데모 데이터 보정 **서버 반영·확인 완료** (2026-12-12) → [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md) |
 | 클라우드 세션 (디자인·점검) | claude.ai 클라우드 | 사이트 디자인, 서버 점검·백업 스크립트 작성 | 오늘 작업 마침. 포트폴리오 작업 때 다시 씀 |
 
 ### 서버에 지금 떠 있는 것
 
-- 사이트 `donggyun.app` · 스펙 오디세이 `spec.donggyun.app` · WMS 데모 `wms.donggyun.app` (오늘 처음 배포)
+- 사이트 `donggyun.app` · 스펙 오디세이 `spec.donggyun.app` · WMS 데모 `wms.donggyun.app` (`f1885e3`, 매일 04:00 데모 DB 초기화)
 - 제자리 `deploy/jejari` (2026-12-12): app·caddy·oracle·mongo·redis·kafka, `127.0.0.1:8084` → **`jejari.donggyun.app` 공개(2026-12-12)**. 실제 시간표(README ⑤) 남음 → [`deploy/jejari/README.md`](deploy/jejari/README.md)
 - Grafana · Prometheus · node_exporter (서버 안에서만)
 - 백업 `homelab-backup.timer` 매일 03:30 → 서버 안 7일 + Cloudflare R2 `homelab-backup` 버킷 (restic 암호화). 실패하면 디스코드 알림
@@ -53,9 +53,9 @@
 
 ### 확인이 필요한 것
 
-- [ ] WMS 새 버전 반영: 서버에서 `cd ~/hub/src/deploy/wms && docker compose down -v && docker compose up -d --build` (데모 DB를 새로 만듦, `.env` 유지)
-- [ ] WMS 데모 `admin` / `1234` 로그인 되는지
-- [ ] WMS 매일 04:00 초기화 cron 등록됐는지 — 2026-12-12 서버 세션 확인: `dg` crontab에는 자동 배포 한 줄만 있음 (root crontab은 미확인)
+- [x] WMS 새 버전 반영 (`f1885e3`, 데모 DB 새로 만듦) — 2026-12-12 사용자 확인
+- [x] WMS 데모 `admin` / `1234` 로그인 — 2026-12-12 사용자 확인
+- [x] WMS 매일 04:00 초기화 cron — 2026-12-12 `dg` crontab에 등록 확인
 - [ ] 서버 로그인 알림·Grafana 경보(디스코드)가 어디에 설정돼 있는지 문서로 남기기
 - [ ] 백업 비밀번호·R2 키를 디스코드 임시 보관 → 비밀번호 관리자로 옮기기 (사용자)
 - [ ] Cloudflare 사용자 API 토큰 `Edit Cloudflare Workers`(모든 버킷 관리자 권한)가 아직 필요한지
@@ -94,7 +94,12 @@
   이동 화면 출발 창고(재고 있는 창고만), 입고 삭제 버튼 관리자만, 승인 화면 체크·입력 유지, 알림→승인 탭 바로 열기
 - `deploy/wms/demo-data.sql`: 시드 날짜를 DB 만드는 날 기준으로 이동 + "데이터 초기화" 기준점 생성 (전엔 버튼이 동작 안 함)
 
-**남은 것**: 서버 재빌드 1회 (위 "확인이 필요한 것")
+**서버 반영 (사용자, 2026-12-12)**: `down -v` 후 재빌드 + 초기화 cron 등록. 확인 결과 모두 정상
+- 컨테이너 db healthy · app Up, `admin`/`1234` 로그인, `/api/warehouse-map` 응답(새 버전)
+- 최근 입고일 = 오늘, 가장 빠른 유통기한 ≥ 오늘, 정상 로트 400, 초기화 기준점 400
+- 브라우저: 창고 배치도 창 열림, 유통기한 보기 색 섞여 나옴
+
+**남은 것**: 없음 (WMS는 매일 04:00 시드로 되돌아가며 날짜도 그날 기준으로 다시 맞춰짐)
 
 ### 2026-12-12 · 서버 세션 (프로젝트 배치 · 제자리 배포)
 
