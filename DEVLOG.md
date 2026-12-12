@@ -18,7 +18,7 @@
 
 | 세션 | 어디서 | 맡은 일 | 상태 |
 |---|---|---|---|
-| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `ops`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 **공개됨** (실제 시간표·백업 적용 남음) |
+| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `ops`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 **공개됨**, 백업 적용됨 (실제 시간표 남음) |
 | WMS 담당 세션 | 클라우드 세션 (다른 계정) | `deploy/wms`, Project01 `web` 브랜치 | 웹 기능 보강(`f1885e3`) + 데모 데이터 보정 push 완료 · **서버 재빌드 대기** → [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md) |
 | 클라우드 세션 (디자인·점검) | claude.ai 클라우드 | 사이트 디자인, 서버 점검·백업 스크립트 작성 | 오늘 작업 마침. 포트폴리오 작업 때 다시 씀 |
 
@@ -36,7 +36,7 @@
 
 1. ~~백업 설치~~ ✅ 2026-12-12
 2. **제자리 실제 시간표** (사용자, 집에서): `.env`에 공공데이터 키 → `sudo bash deploy/jejari/install.sh` → 첫 시간표 갱신. 그 전엔 오늘·내일 검색에 열차 없음 (터널 연결은 2026-12-12 완료)
-3. **제자리 DB 백업 적용** (사용자, sudo): 스크립트는 Oracle·Mongo까지 확장·시험 완료(`3947f3c`). `install.sh` 다시 + `backup.env`에 대상 추가 — 공개 전에
+3. ~~제자리 DB 백업 적용~~ ✅ 2026-12-12 15:07 (MySQL·Oracle·MongoDB → R2)
 4. 보안 업데이트 적용, SSH 다듬기
 5. Life Coach: 사용자별 인증 고친 뒤 배포 (지금은 공용 토큰 + `uid`만으로 남의 건강 기록 조회 가능)
 6. 데스크톱(브라우저로 쓰는 Ubuntu): 쓸 때만 켜는 방식, 상한 2.5GB — 프로젝트 배포 뒤 실제 메모리 보고
@@ -73,7 +73,7 @@
 **한 일**
 - `infra/backup` (`3947f3c`): `ORACLE_TARGETS`(expdp) · `MONGO_TARGETS`(mongodump) 추가, 복구 시험이 최신 사본의 덤프 전부를 종류별로 시험
 - 서버에서 sudo 없이 시험(임시 설정, R2 끔): 덤프 3종 성공 → 복구 시험 Oracle 표 48개 2,024행 · Mongo 컬렉션 6개 · MySQL 표 58개 757행
-- 아직 실제 백업에는 미적용 (install.sh 재실행·backup.env 수정은 사용자 sudo)
+- 사용자가 install.sh 재실행·backup.env 수정 → 15:07 실제 백업 성공 (Oracle 420KB 49초, R2 사본 저장)
 
 **실수 · 교훈**
 - Oracle 임시 컨테이너를 `--network none`으로 띄우면 기동 실패(ORA-00600 ksipc: 사설 IP 없음) → `--internal` 임시망
