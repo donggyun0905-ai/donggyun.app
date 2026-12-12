@@ -1,0 +1,40 @@
+# Project01 물류 창고 재고 추적 (웹 버전) — wms.donggyun.app
+# 실행: cp .env.example .env 후 값 채우고  docker compose up -d --build
+name: wms
+
+services:
+  db:
+    build: { context: ., target: db }
+    image: wms-db
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Seoul
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?.env에 MYSQL_ROOT_PASSWORD 필요}
+      MYSQL_USER: wms
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD 필요}
+    # Windows에서 개발해 SQL에 테이블 이름 대소문자가 섞여 있음 → 대소문자 무시 (DB를 처음 만들 때만 적용됨)
+    command: [--lower-case-table-names=1, --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci,
+              --innodb-buffer-pool-size=128M, --max-connections=40, --performance-schema=OFF]
+    volumes: [db-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+    mem_limit: 512m
+
+  app:
+    build: { context: ., target: app }
+    image: wms-app
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DB_USER: wms
+      DB_PASSWORD: ${DB_PASSWORD}
+    ports: ["127.0.0.1:8083:8080"]
+    mem_limit: 640m
+
+volumes:
+  db-data:
