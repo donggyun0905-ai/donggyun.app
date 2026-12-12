@@ -175,7 +175,9 @@ if [[ -n ${RESTIC_REPOSITORY:-} ]]; then
   restic backup --host "$HOST" --tag homelab --no-scan "$LATEST_DIR" "${extra[@]}"
 
   log "restic 오래된 사본 정리 (일 $KEEP_DAILY · 주 $KEEP_WEEKLY · 월 $KEEP_MONTHLY)"
-  restic forget --host "$HOST" --tag homelab --prune \
+  # --group-by host,tags: 백업 대상(경로)을 늘려도 한 묶음으로 보고 정리한다.
+  #   (기본값은 경로까지 묶음 기준이라, 대상이 바뀔 때마다 예전 사본이 따로 남아 영영 안 지워진다)
+  restic forget --host "$HOST" --tag homelab --group-by host,tags --prune \
     --keep-daily "$KEEP_DAILY" --keep-weekly "$KEEP_WEEKLY" --keep-monthly "$KEEP_MONTHLY"
 
   # 일요일마다 저장소 무결성 검사 (데이터 일부를 실제로 내려받아 확인)

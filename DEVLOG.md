@@ -18,7 +18,7 @@
 
 | 세션 | 어디서 | 맡은 일 | 상태 |
 |---|---|---|---|
-| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `claude`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 공개 · **라이프코치 서버에 띄움** (인증 수정 브랜치, 공개 주소 연결·백업 적용 남음) |
+| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `claude`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 공개 · **라이프코치 공개**(`lifecoach.donggyun.app`, 인증 수정 브랜치로) · 백업 적용 |
 | WMS 담당 세션 | 클라우드 세션 (다른 계정) | `deploy/wms`, Project01 `web` 브랜치 | 웹 기능 보강(`f1885e3`) + 데모 데이터 보정 **서버 반영·확인 완료** (2026-12-12) → [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md) |
 | 클라우드 세션 (디자인·점검) | claude.ai 클라우드 | 사이트 디자인, 서버 점검·백업 스크립트 작성 | 오늘 작업 마침. 포트폴리오 작업 때 다시 씀 |
 
@@ -26,7 +26,7 @@
 
 - 사이트 `donggyun.app` · 스펙 오디세이 `spec.donggyun.app` · WMS 데모 `wms.donggyun.app` (`f1885e3`, 매일 04:00 데모 DB 초기화)
 - 제자리 `deploy/jejari` (2026-12-12): app·caddy·oracle·mongo·redis·kafka, `127.0.0.1:8084` → **`jejari.donggyun.app` 공개(2026-12-12)**. 실제 시간표(README ⑤) 남음 → [`deploy/jejari/README.md`](deploy/jejari/README.md)
-- 라이프코치 `deploy/life-coach` (2026-12-12): web(caddy)·api(FastAPI)·db(PostgreSQL), `127.0.0.1:8085`. 소스는 Life-Coach `fix/per-device-auth` 브랜치(아직 main 아님). **공개 주소 연결 전** → [`deploy/life-coach/README.md`](deploy/life-coach/README.md)
+- 라이프코치 `deploy/life-coach` (2026-12-12): web(caddy)·api(FastAPI)·db(PostgreSQL), `127.0.0.1:8085`. 소스는 Life-Coach `fix/per-device-auth` 브랜치(아직 main 아님). **`lifecoach.donggyun.app` 공개(2026-12-12)**, 백업 적용됨 → [`deploy/life-coach/README.md`](deploy/life-coach/README.md)
 - Grafana · Prometheus · node_exporter (서버 안에서만)
 - 백업 `homelab-backup.timer` 매일 03:30 → 서버 안 7일 + Cloudflare R2 `homelab-backup` 버킷 (restic 암호화). 실패하면 디스코드 알림
 - tmux 세션 `claude` = Remote Control(서버 세션). 2026-12-12 확인: `ops`는 없음
@@ -40,7 +40,7 @@
 2. **제자리 실제 시간표** (사용자, 집에서): `.env`에 공공데이터 키 → `sudo bash deploy/jejari/install.sh` → 첫 시간표 갱신. 그 전엔 오늘·내일 검색에 열차 없음 (터널 연결은 2026-12-12 완료)
 3. ~~제자리 DB 백업 적용~~ ✅ 2026-12-12 15:07 (MySQL·Oracle·MongoDB → R2)
 4. 보안 업데이트 적용, SSH 다듬기
-5. 라이프코치 (사용자): ① Cloudflare에 `lifecoach.donggyun.app` → `127.0.0.1:8085` ② `backup.env`에 `POSTGRES_TARGETS` 추가 + `infra/backup/install.sh` 다시 ③ Life-Coach `fix/per-device-auth` 검토 → main 합치기 ④ 안드로이드 앱 다시 빌드(서버 주소만, 토큰 칸 없어짐)·폰에서 전송 확인 ⑤ (선택) `GOOGLE_API_KEY`로 알약 분석
+5. 라이프코치 (사용자, 집에서): ① `sudo bash infra/backup/install.sh` 한 번 더 (restic 정리 수정 적용) ② Life-Coach `fix/per-device-auth` 검토 → main 합치기 ③ 안드로이드 앱 다시 빌드(서버 주소만, 토큰 칸 없어짐)·폰에서 전송 확인 ④ (선택) `GOOGLE_API_KEY`로 알약 분석
 6. 데스크톱(브라우저로 쓰는 Ubuntu): 쓸 때만 켜는 방식, 상한 2.5GB — 프로젝트 배포 뒤 실제 메모리 보고
 7. 포트폴리오: 제자리 상세 페이지, 사이트 `백업` 카드 갱신
 8. 스펙 오디세이 `GROQ_API_KEY` (AI 기능 꺼져 있음) · ufw, cloudflared 지표 포트 등 (선택)
@@ -77,6 +77,8 @@
 - 서버에 Life-Coach 전용 배포 키 추가 (사용자가 만들고 GitHub에 쓰기 권한으로 등록). `/home/dg/hub/life-coach`의 push 주소만 `github-life-coach` 별칭
 - `deploy/life-coach/` 만들고 띄움: 화면·API를 한 주소로(caddy), Postgres, `127.0.0.1:8085`. 확인: 화면 200, `/health`, 토큰 없으면 401, 공유 코드로 데이터 전송 403, 접속자 IP가 Cf-Connecting-Ip로 들어옴. 메모리 약 120MB. 시험 데이터는 지움
 - 백업에 PostgreSQL 추가 (`POSTGRES_TARGETS`, pg_dump) + 복구 시험(`test_postgres`). 서버 안에서 dg로 시험: 덤프 → 임시 Postgres에 복구, 표 12개 확인
+- 사용자가 `lifecoach.donggyun.app` 터널 연결 → 공개 주소 확인(화면 200, 토큰 없으면 401, http→https). 백업 적용 → 16:18 R2 사본 `3d4f88d0`(덤프 4개 + `.env` 3개)
+- 발견·수정: restic 정리가 경로 묶음 기준이라 백업 대상이 바뀔 때마다 예전 사본이 따로 남음 → `--group-by host,tags` (**`infra/backup/install.sh` 다시 실행해야 적용**)
 
 **남은 일**: "현재 상황" 남은 할 일 5번 (터널 연결·백업 적용은 사용자)
 
