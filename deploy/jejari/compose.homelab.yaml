@@ -60,6 +60,8 @@ services:
     # X-Forwarded-For를 믿을 프록시: caddy(.10)와 Docker 게이트웨이(.1, 호스트의 cloudflared가 들어오는 주소)
     # 앱은 오른쪽부터 이 목록에 없는 첫 주소를 실제 접속자로 봄 (ClientIpResolver)
     command: ["--jejari.auth.trusted-proxies=172.31.84.10,172.31.84.1"]
+    volumes:
+      - app-spill:/home/jejari/.jejari   # 행동 로그 디스크 버퍼 (Kafka가 멈췄을 때)
     depends_on:
       oracle:     { condition: service_healthy }
       mongo:      { condition: service_healthy }
@@ -87,3 +89,4 @@ networks:
 
 volumes:
   caddy-data:
+  app-spill:

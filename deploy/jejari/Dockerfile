@@ -29,7 +29,9 @@ RUN jar tf /w/app.jar | grep -q 'BOOT-INF/classes/static/index.html' \
 
 # ── 실행 ──
 FROM eclipse-temurin:21-jre
-RUN useradd --system --uid 10001 jejari
+RUN useradd --system --create-home --uid 10001 jejari \
+ && install -d -o jejari -g jejari /home/jejari/.jejari
+# ↑ 행동 로그 디스크 버퍼(SpillBuffer, Kafka가 멈췄을 때 잠시 쌓아 둠)가 ~/.jejari에 씀. compose에서 볼륨으로 보존
 WORKDIR /app
 COPY --from=build /w/app.jar app.jar
 USER jejari
