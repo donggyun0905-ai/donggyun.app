@@ -18,14 +18,14 @@
 
 | 세션 | 어디서 | 맡은 일 | 상태 |
 |---|---|---|---|
-| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `ops`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 서버 안에서 동작 중, **공개 전** (시간표 키·터널 연결 남음) |
+| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `ops`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 **공개됨** (실제 시간표·백업 적용 남음) |
 | WMS 담당 세션 | 클라우드 세션 (다른 계정) | `deploy/wms`, Project01 `web` 브랜치 | 웹 기능 보강(`f1885e3`) + 데모 데이터 보정 push 완료 · **서버 재빌드 대기** → [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md) |
 | 클라우드 세션 (디자인·점검) | claude.ai 클라우드 | 사이트 디자인, 서버 점검·백업 스크립트 작성 | 오늘 작업 마침. 포트폴리오 작업 때 다시 씀 |
 
 ### 서버에 지금 떠 있는 것
 
 - 사이트 `donggyun.app` · 스펙 오디세이 `spec.donggyun.app` · WMS 데모 `wms.donggyun.app` (오늘 처음 배포)
-- 제자리 `deploy/jejari` (2026-12-12): app·caddy·oracle·mongo·redis·kafka, `127.0.0.1:8084`. **아직 비공개** → [`deploy/jejari/README.md`](deploy/jejari/README.md) ⑤·⑥ 남음
+- 제자리 `deploy/jejari` (2026-12-12): app·caddy·oracle·mongo·redis·kafka, `127.0.0.1:8084` → **`jejari.donggyun.app` 공개(2026-12-12)**. 실제 시간표(README ⑤) 남음 → [`deploy/jejari/README.md`](deploy/jejari/README.md)
 - Grafana · Prometheus · node_exporter (서버 안에서만)
 - 백업 `homelab-backup.timer` 매일 03:30 → 서버 안 7일 + Cloudflare R2 `homelab-backup` 버킷 (restic 암호화). 실패하면 디스코드 알림
 - tmux 세션 2개: `ops` = Remote Control(서버 세션용) · `claude` = **정체 미확인, 다른 세션 것일 수 있어 건드리지 말 것**
@@ -35,7 +35,8 @@
 자세한 목록과 방법은 [`CLAUDE.md`](CLAUDE.md)의 "남은 할 일".
 
 1. ~~백업 설치~~ ✅ 2026-12-12
-2. **제자리 공개 마무리** (사용자, 집에서): `.env`에 공공데이터 키 → `sudo bash deploy/jejari/install.sh` → 첫 시간표 갱신 → Cloudflare 터널에 `jejari.donggyun.app → http://localhost:8084`
+2. **제자리 실제 시간표** (사용자, 집에서): `.env`에 공공데이터 키 → `sudo bash deploy/jejari/install.sh` → 첫 시간표 갱신. 그 전엔 오늘·내일 검색에 열차 없음 (터널 연결은 2026-12-12 완료)
+   - **Cloudflare "Always Use HTTPS" 꺼져 있음**: 모든 주소가 http로도 열림 → 로그인 쿠키(Secure) 깨짐. SSL/TLS → Edge Certificates에서 켜기 (사용자)
 3. **제자리 DB 백업 적용** (사용자, sudo): 스크립트는 Oracle·Mongo까지 확장·시험 완료(`3947f3c`). `install.sh` 다시 + `backup.env`에 대상 추가 — 공개 전에
 4. 보안 업데이트 적용, SSH 다듬기
 5. Life Coach: 사용자별 인증 고친 뒤 배포 (지금은 공용 토큰 + `uid`만으로 남의 건강 기록 조회 가능)
