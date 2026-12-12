@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./**/.env)",
+      "Edit(./**/.env)",
+      "Read(//etc/homelab/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.cloudflared/**)",
+      "Read(//etc/cloudflared/**)",
+      "Bash(sudo:*)"
+    ]
+  }
+}
