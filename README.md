@@ -32,6 +32,8 @@ main에 push ─▶ 서버가 5분마다 git pull (--ff-only) ─▶ nginx가 �
 | `site/index.html` | 페이지 전체 (HTML · CSS · JS 한 파일, 외부 스크립트 없음) |
 | `site/assets/` | 파비콘, 링크 공유 미리보기 이미지(`og.png`, 1200×630) |
 | `site/robots.txt` · `site/sitemap.xml` | 검색 엔진용 |
+| `deploy/` | 데모 앱 배포 설정 (스펙 오디세이, WMS) — Docker Compose |
+| [`infra/`](infra/) | 서버 관리: 상태 점검(`inspect.sh`), DB 백업·복구 시험(`backup/`) |
 
 ## 디자인
 

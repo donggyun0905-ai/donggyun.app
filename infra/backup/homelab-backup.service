@@ -1,0 +1,18 @@
+[Unit]
+Description=homelab 백업 (DB 덤프 + restic 집 밖 사본)
+Documentation=https://github.com/donggyun0905-ai/donggyun.app/tree/main/infra/backup
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/homelab-backup
+# 다른 서비스보다 뒤로 양보 (CPU·디스크)
+Nice=10
+IOSchedulingClass=idle
+# 필요 없는 권한 줄이기
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=read-only

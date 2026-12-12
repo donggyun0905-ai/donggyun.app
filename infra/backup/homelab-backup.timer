@@ -1,0 +1,11 @@
+[Unit]
+Description=homelab 백업 매일 실행 (새벽 3시 30분, WMS 데모 초기화 4시 전)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Seoul
+RandomizedDelaySec=5min
+# 서버가 꺼져 있어 놓친 백업은 켜지자마자 실행
+Persistent=true
+
+[Install]
+WantedBy=timers.target
