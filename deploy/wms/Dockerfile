@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1.7
 # Project01(물류 창고 재고 추적) 웹 버전. 소스는 GitHub에서 직접 받는다 (서버에 소스 체크아웃 불필요).
-# master는 Swing 데스크톱 앱이라, 서블릿/HTML 웹 버전이 남아 있는 마지막 커밋(0a996cf)을 빌드한다.
+# master는 Swing 데스크톱 앱이라 웹 버전은 `web` 브랜치에 있다. 정한 커밋으로 빌드한다 (브랜치 이름으로 두면 빌드할 때마다 결과가 바뀜).
+# 46d64a8 = 0a996cf(마지막 웹 커밋) + Swing에만 있던 기능 이식 (창고 배치도, 담당 창고 제한, 알림 정리 등)
 ARG WMS_REPO=https://github.com/donggyun0905-ai/Project01.git
-ARG WMS_REF=0a996cfb99457562f604b06f794caf650db06c1c
+ARG WMS_REF=46d64a8bf9803781b2193cb744480b26cf06c751
 
 FROM scratch AS src
 ARG WMS_REPO
@@ -37,8 +38,9 @@ COPY --from=src /html   webapps/dmart/html
 COPY --from=src /css    webapps/dmart/css
 COPY --from=src /js     webapps/dmart/js
 COPY --from=src /images webapps/dmart/images
-# PDF 내보내기가 작업 디렉터리 기준 fonts/ 를 찾는다
+# PDF 내보내기 글꼴: 예전 코드는 작업 디렉터리 기준 fonts/, 지금 코드는 클래스패스의 fonts/ 를 찾는다 (둘 다 둠)
 COPY --from=src /fonts  fonts
+COPY --from=src /fonts  webapps/dmart/WEB-INF/classes/fonts
 # 주소 루트로 들어오면 로그인 화면으로
 RUN mkdir -p webapps/ROOT && printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/dmart/html/login.html"><a href="/dmart/html/login.html">로그인 화면으로</a>\n' > webapps/ROOT/index.html
 COPY --chmod=755 entrypoint.sh /entrypoint.sh
