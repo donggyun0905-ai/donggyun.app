@@ -1,0 +1,52 @@
+# 제자리 homelab 입구 (내부 전용, HTTPS 없음). 팀 deploy/Caddyfile에서 HTTPS·Grafana·매크로만 뺀 것
+#
+#   방문자 ─HTTPS─▶ Cloudflare ─Tunnel─▶ cloudflared(호스트) ─▶ 127.0.0.1:8084 ─▶ caddy:80 ─▶ app:8080
+#
+# HTTPS는 Cloudflare가 끝냄 → 브라우저는 https라 리프레시 쿠키(Secure)가 정상 동작
+{
+	auto_https off
+	admin off
+	servers {
+		# 이 입구에 들어올 수 있는 건 호스트(cloudflared)와 같은 Docker 네트워크뿐 → 사설 대역만 프록시로 믿음
+		# 실제 접속자 IP는 Cloudflare가 붙인 Cf-Connecting-Ip
+		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
+	}
+}
+
+:80 {
+	encode zstd gzip
+
+	# 서버 상태 확인만 밖으로. 나머지 actuator(지표 등)는 내부 전용
+	@actuatorPrivate {
+		path /actuator/*
+		not path /actuator/health /actuator/health/*
+	}
+	respond @actuatorPrivate 404
+
+	# 매크로 실행기·Grafana는 이 서버에 없음
+	@unused path /api/macro /api/macro/* /grafana /grafana/*
+	respond @unused 404
+
+	# 보안 헤더 (팀 Caddyfile과 같음. CSP는 아직 Report-Only)
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	reverse_proxy app:8080 {
+		# 앱 재시작 중(약 40초) 들어온 요청은 502 대신 기다렸다가 보냄
+		lb_try_duration 45s
+		lb_try_interval 1s
+		health_uri /actuator/health
+		health_interval 5s
+		health_timeout 2s
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

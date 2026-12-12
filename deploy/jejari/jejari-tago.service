@@ -1,0 +1,19 @@
+[Unit]
+Description=제자리 실제 KTX 시간표 갱신 (오늘 ~ 2개월, 팀 deploy/tago-refresh.sh)
+Documentation=https://github.com/donggyun0905-ai/donggyun.app/tree/main/deploy/jejari
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# root가 아니라 dg로 (docker 그룹). 스크립트는 정한 커밋으로 받아 둔 팀 저장소 것 (자동 pull 안 함)
+User=dg
+WorkingDirectory=/home/dg/hub/jejari
+ExecStart=/bin/bash /home/dg/hub/jejari/deploy/tago-refresh.sh
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+PrivateTmp=yes
+# 처음 한 번은 두 달 치를 받아 오래 걸림
+TimeoutStartSec=2h

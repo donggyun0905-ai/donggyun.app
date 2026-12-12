@@ -1,0 +1,89 @@
+# 제자리 — homelab 전용 덧붙임 설정. 팀 저장소의 compose.yaml 위에 겹쳐 씁니다.
+#
+#   소스:  /home/dg/hub/jejari  (팀 저장소를 정한 커밋으로 받아 둔 폴더. 자동 pull 하지 않음)
+#   실행:  cd /home/dg/hub/jejari && docker compose up -d
+#          (.env의 COMPOSE_FILE이 compose.yaml과 이 파일을 함께 읽게 함 → README "설치" 참고)
+#
+# 팀 서버(GCP)와 다른 점
+#   - 앱도 컨테이너로 (팀은 호스트 systemd + java). 서버에 JDK·Node를 깔지 않음
+#   - Caddy는 HTTPS 없이 내부 입구만: HTTPS는 Cloudflare가 끝내고, cloudflared → 127.0.0.1:8084 → caddy → app
+#   - 팀 compose의 Prometheus·Grafana·redis-exporter는 끔 (서버에 이미 있고, 포트 3000·9090이 겹침)
+#   - DB·Kafka 포트를 호스트에 열지 않음 (앱이 같은 Docker 네트워크에서 붙음)
+#   - 메모리 상한: 전체 약 6.3GB 안 (다른 데모와 같은 서버라서)
+#
+# 상대 경로는 첫 파일(compose.yaml)이 있는 /home/dg/hub/jejari 기준입니다.
+
+services:
+  oracle:
+    ports: !reset []
+    restart: unless-stopped
+    mem_limit: 3g             # Oracle Free는 스스로 2GB 안에서 돔. 팀 서버 실측 2.6GB
+
+  mongo:
+    ports: !reset []
+    restart: unless-stopped
+    command: ["--wiredTigerCacheSizeGB", "0.25"]   # 기본은 (메모리-1GB)/2 → 서버 전체 기준이라 너무 큼
+    mem_limit: 768m
+
+  redis:
+    ports: !reset []
+    restart: unless-stopped
+    mem_limit: 384m           # maxmemory는 .env의 REDIS_MAXMEMORY (256mb)
+
+  kafka:
+    ports: !reset []
+    restart: unless-stopped
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
+    mem_limit: 768m
+
+  # 서버에 이미 있는 모니터링을 씀 → 팀 compose의 것은 띄우지 않음
+  redis-exporter: { profiles: [off] }
+  prometheus:     { profiles: [off] }
+  grafana:        { profiles: [off] }
+
+  app:
+    build:
+      context: .
+      dockerfile: ${HOMELAB_JEJARI_DIR:-/home/dg/hub/src/deploy/jejari}/Dockerfile
+    image: jejari-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: Asia/Seoul
+      LANG: C.UTF-8
+      # .env의 localhost 값 대신 컨테이너 이름으로
+      ORACLE_HOST: oracle
+      MONGO_HOST: mongo
+      REDIS_HOST: redis
+      KAFKA_BOOTSTRAP: kafka:29092
+    # X-Forwarded-For를 믿을 프록시: caddy(.10)와 Docker 게이트웨이(.1, 호스트의 cloudflared가 들어오는 주소)
+    # 앱은 오른쪽부터 이 목록에 없는 첫 주소를 실제 접속자로 봄 (ClientIpResolver)
+    command: ["--jejari.auth.trusted-proxies=172.31.84.10,172.31.84.1"]
+    depends_on:
+      oracle:     { condition: service_healthy }
+      mongo:      { condition: service_healthy }
+      redis:      { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+    mem_limit: 1536m          # 힙 1GB(Dockerfile) + 그 밖의 JVM 메모리
+
+  caddy:
+    image: caddy:2.9.1-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:8084:80"]   # cloudflared(호스트 네트워크)만 여기로 들어옴
+    volumes:
+      - ${HOMELAB_JEJARI_DIR:-/home/dg/hub/src/deploy/jejari}/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks:
+      default: { ipv4_address: 172.31.84.10 }
+    depends_on: [app]
+    mem_limit: 128m
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.31.84.0/24   # 앱의 trusted-proxies에 고정 주소를 쓰려고 대역을 정함 (다른 compose와 안 겹침)
+
+volumes:
+  caddy-data:

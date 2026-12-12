@@ -1,0 +1,10 @@
+[Unit]
+Description=제자리 시간표 매일 갱신 (04:30 — 백업 03:30, WMS 초기화 04:00 뒤)
+
+[Timer]
+OnCalendar=*-*-* 04:30:00 Asia/Seoul
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
