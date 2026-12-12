@@ -20,6 +20,8 @@
 | 관리 접속 | Tailscale (실행 중) · SSH 키 로그인만, root 로그인 금지 |
 | 서비스 (모두 `127.0.0.1`) | 8081 사이트(nginx로 추정) · 8082 스펙 오디세이 · 8083 WMS 데모 · 3000 Grafana · 9090 Prometheus · 9100 node_exporter · 8080/26089 미확인(`MainThread`, code-server로 추정) |
 | 외부에 열린 포트 | SSH 22 (집 네트워크·Tailscale에서만 닿음) · cloudflared 지표 `*:20241` |
+| 백업 | `homelab-backup.timer` 매일 03:30 · 스펙 오디세이 DB + `.env` → 서버 안 7일 + R2(`homelab-backup` 버킷) 암호화 사본. 설정 `/etc/homelab/backup.env` (2026-12-12 설치·복구 시험 성공) |
+| 디스코드 알림 | 백업 실패(`backup.env`) · 서버 로그인/실패 · Grafana 경보. **로그인 알림·Grafana 쪽 설정 위치는 아직 문서에 없음** |
 
 자세한 점검은 `sudo bash infra/inspect.sh > ~/inspect.txt` (읽기 전용, 비밀값 자동 가림).
 
@@ -57,7 +59,7 @@
 
 ## 남은 할 일 (우선순위 순)
 
-- [ ] **백업 설치** — `infra/README.md` 2장. restic + Cloudflare R2, 설치 후 `sudo homelab-restore test`로 복구 시험
+- [x] **백업 설치** — 2026-12-12 완료. 한 달에 한 번 `sudo homelab-restore test`로 복구 시험
 - [ ] **보안 업데이트 적용** — 점검 당시 23개(보안 4개) 대기: `sudo apt update && sudo apt upgrade -y`
 - [ ] **SSH 다듬기** — `X11Forwarding no`, `MaxAuthTries 3` (`/etc/ssh/sshd_config.d/`에 별도 파일로)
 - [ ] **cloudflared 지표 포트를 서버 안으로** — `*:20241` → `--metrics 127.0.0.1:20241`
@@ -73,5 +75,6 @@
 sudo bash infra/inspect.sh > ~/inspect.txt                 # 서버 점검 (읽기 전용)
 cd deploy/spec-odyssey && docker compose ps                # 데모 상태
 docker compose logs --since 10m app                        # 최근 로그
-journalctl -u homelab-backup -n 50 --no-pager              # 백업 기록 (설치 후)
+sudo journalctl -u homelab-backup -n 50 --no-pager         # 백업 기록
+sudo homelab-restore test                                  # 복구 시험 (운영 DB는 안 건드림)
 ```

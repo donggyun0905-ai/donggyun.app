@@ -18,7 +18,7 @@
 
 | 세션 | 어디서 | 맡은 일 | 상태 |
 |---|---|---|---|
-| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `ops`) | 서버 OS·보안·백업 ("남은 할 일" 위에서부터) | 막 연결됨, 시작 전 |
+| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `ops`) | 서버 OS·보안·백업 ("남은 할 일" 위에서부터) | 백업 설치 완료. 다음: OS · 재구축 / 보안 업데이트 |
 | WMS 담당 세션 | (다른 계정) | `deploy/wms` | 점검 세션이 먼저 배포함 → [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md) 확인 필요 |
 | 클라우드 세션 (디자인·점검) | claude.ai 클라우드 | 사이트 디자인, 서버 점검·백업 스크립트 작성 | 오늘 작업 마침. 포트폴리오 작업 때 다시 씀 |
 
@@ -26,22 +26,26 @@
 
 - 사이트 `donggyun.app` · 스펙 오디세이 `spec.donggyun.app` · WMS 데모 `wms.donggyun.app` (오늘 처음 배포)
 - Grafana · Prometheus · node_exporter (서버 안에서만)
+- 백업 `homelab-backup.timer` 매일 03:30 → 서버 안 7일 + Cloudflare R2 `homelab-backup` 버킷 (restic 암호화). 실패하면 디스코드 알림
 - tmux 세션 2개: `ops` = Remote Control(서버 세션용) · `claude` = **정체 미확인, 다른 세션 것일 수 있어 건드리지 말 것**
 
 ### 남은 할 일 (우선순위)
 
 자세한 목록과 방법은 [`CLAUDE.md`](CLAUDE.md)의 "남은 할 일".
 
-1. 백업 설치 (`infra/README.md` 2장) ← 서버 세션이 다음에 할 일
-2. 보안 업데이트 적용, SSH 다듬기
-3. 포트폴리오: 제자리 상세 페이지
+1. ~~백업 설치~~ ✅ 2026-12-12
+2. OS · 재구축 정리, 보안 업데이트 적용, SSH 다듬기 ← 서버 세션이 다음에 할 일
+3. 포트폴리오: 제자리 상세 페이지 (사이트 `백업` 카드 `준비 중` → 갱신 포함)
 4. 스펙 오디세이 `GROQ_API_KEY` (AI 기능 꺼져 있음)
 5. ufw, cloudflared 지표 포트 등 (선택)
 
 ### 확인이 필요한 것
 
 - [ ] WMS 데모 `admin` / `1234` 로그인 되는지
-- [ ] WMS 매일 04:00 초기화 cron 등록됐는지 (`crontab -l`)
+- [ ] WMS 매일 04:00 초기화 cron 등록됐는지 — 2026-12-12 서버 세션 확인: `dg` crontab에는 자동 배포 한 줄만 있음 (root crontab은 미확인)
+- [ ] 서버 로그인 알림·Grafana 경보(디스코드)가 어디에 설정돼 있는지 문서로 남기기
+- [ ] 백업 비밀번호·R2 키를 디스코드 임시 보관 → 비밀번호 관리자로 옮기기 (사용자)
+- [ ] Cloudflare 사용자 API 토큰 `Edit Cloudflare Workers`(모든 버킷 관리자 권한)가 아직 필요한지
 - [ ] tmux `claude` 세션이 무엇인지
 - [ ] 서버 포트 8080 · 26089 (`MainThread`) 정체
 - [ ] 사이트 타임라인의 Dativus 기간(지금은 "2026"만), 연락처 공개 여부
@@ -50,6 +54,25 @@
 ---
 
 ## 기록 (최신이 위)
+
+### 2026-12-12 · 서버 세션 (백업 설치)
+
+**한 일**
+- **백업 설치** (`infra/README.md` 2장, 사용자가 sudo 실행): `restic` 0.18.1 설치 → `install.sh`(스크립트 `/usr/local/sbin`, 타이머 켬)
+  → 암호화 비밀번호 생성 → Cloudflare R2 버킷 `homelab-backup`(표준 클래스, 비공개) + 이 버킷 하나에만 개체 읽기·쓰기 토큰
+  → `backup.env` 채움(`EXTRA_PATHS`=스펙 오디세이 `.env`, 디스코드 실패 알림) → `restic init` → 첫 백업 → **복구 시험 성공**
+- 첫 백업: 덤프 20KB(압축), R2 저장 22KB, 10초. 운영 DB 중단 없음
+- 백업 전 확인: 기존에 다른 백업은 없었음(crontab·cron.d·타이머). 디스코드는 기존 로그인 알림·Grafana와 별개로 백업 실패 알림만 추가
+
+**정한 것**
+- 코드는 GitHub이 원본이라 백업하지 않음. R2에는 서버에만 있는 것(DB, `.env`)만. 새 프로젝트는 `DB_TARGETS`·`EXTRA_PATHS`에 한 줄씩 추가
+- 서버 세션에 다른 저장소를 한꺼번에 연결하지 않음. 배포할 때 필요한 것만
+- R2 저장 클래스는 표준 (무료 10GB는 표준만, Infrequent Access는 읽기 요금)
+
+**실수 · 교훈**
+- R2 토큰을 처음에 일반 API 토큰 화면에서 만들려 함 → S3 키(액세스 키 ID·비밀 액세스 키)는 **R2 → API 토큰 관리**에서만 나온다
+- 비밀 액세스 키를 저장하지 않고 화면을 닫아 토큰을 다시 만듦 → 완료 화면을 닫기 전에 저장
+- `backup.env`를 nano에서 저장하지 않고 나가 `restic init` 실패 → 값은 숨기고 길이·형식만 보는 확인 명령으로 한 줄씩 점검
 
 ### 2026-12-12 · 클라우드 세션 (디자인 · 서버 점검)
 
