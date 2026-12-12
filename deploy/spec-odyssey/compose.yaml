@@ -1,0 +1,49 @@
+# 스펙 오디세이 — https://spec.donggyun.app
+# 앱은 서버 안 127.0.0.1:8082에서만 열리고, 외부는 Cloudflare Tunnel로만 들어온다. DB는 포트를 열지 않는다.
+name: spec-odyssey
+
+services:
+  db:
+    build: { context: ., target: db, args: { SPEC_REF: "${SPEC_REF:-main}" } }
+    image: spec-odyssey-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?.env에 MYSQL_ROOT_PASSWORD 필요}
+      MYSQL_DATABASE: spec_odyssey
+      MYSQL_USER: spec
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD 필요}
+      TZ: Asia/Seoul
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=256M
+      - --max-connections=50
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    mem_limit: 768m
+
+  app:
+    build: { context: ., target: app, args: { SPEC_REF: "${SPEC_REF:-main}" } }
+    image: spec-odyssey-app
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:mysql://db:3306/spec_odyssey?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      DB_USER: spec
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_POOL_SIZE: "10"
+      ENABLE_TEST_SHORTCUT: "false"
+      ADMIN_LOGIN_ID: ${ADMIN_LOGIN_ID:-admin}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    ports:
+      - "127.0.0.1:8082:8080"
+    mem_limit: 1g
+
+volumes:
+  db-data:
