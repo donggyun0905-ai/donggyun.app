@@ -3,6 +3,13 @@
 이 저장소는 https://donggyun.app 사이트이자, 그 사이트가 도는 **집 미니 PC(homelab) 서버의 관리 저장소**입니다.
 서버에서 Claude Code로 작업할 때 이 파일을 먼저 따릅니다.
 
+## ⚠️ 가장 먼저: 개발일지
+
+여러 세션·계정이 같은 서버와 저장소를 다룹니다.
+- **작업을 시작할 때** [`DEVLOG.md`](DEVLOG.md)의 "현재 상황"을 읽는다. 다른 세션이 맡은 일은 건드리기 전에 사용자에게 묻는다.
+- **작업을 마칠 때**(큰 단계가 끝날 때마다) `DEVLOG.md`의 "현재 상황"을 고쳐 쓰고, "기록" 맨 위에 오늘 항목을 추가해 커밋·push한다.
+  사용자가 따로 말하지 않아도 한다. 다른 세션과 겹치지 않게 push 전에 `git pull --rebase`.
+
 ## 서버 한눈에 보기 (2026-12-12 점검 기준)
 
 | 항목 | 내용 |
@@ -24,6 +31,7 @@
 | `deploy/spec-odyssey/` | 스펙 오디세이 데모 (Tomcat + MySQL, compose) |
 | `deploy/wms/` | WMS 데모 — **다른 세션 담당. 먼저 [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md)를 읽을 것** |
 | `infra/` | 서버 점검(`inspect.sh`), DB 백업·복구 시험(`backup/`) — [`infra/README.md`](infra/README.md) |
+| `DEVLOG.md` | 개발일지 — 현재 상황 + 세션별 작업 기록 |
 
 ## 작업 규칙
 

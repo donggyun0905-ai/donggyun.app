@@ -34,6 +34,7 @@ main에 push ─▶ 서버가 5분마다 git pull (--ff-only) ─▶ nginx가 �
 | `site/robots.txt` · `site/sitemap.xml` | 검색 엔진용 |
 | `deploy/` | 데모 앱 배포 설정 (스펙 오디세이, WMS) — Docker Compose |
 | [`infra/`](infra/) | 서버 관리: 상태 점검(`inspect.sh`), DB 백업·복구 시험(`backup/`) |
+| [`DEVLOG.md`](DEVLOG.md) | 개발일지 — 지금 상황과 작업 기록 |
 
 ## 디자인
 
