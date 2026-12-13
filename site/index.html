@@ -51,7 +51,7 @@
     --t-ware:#9a5600;                       /* 물류 창고 */
     --t-angel:#8f6a10; --t-devil:#b42a3a;   /* Merge Conflict */
     --t-ink:#2f5596; --t-margin:#c94a5a;    /* 공부 기록: 공책 */
-    --t-net:#0a6f7c; --t-sec:#a8304a; --t-deploy:#2f5bb7; --t-mon:#187a4f;
+    --t-net:#0a6f7c; --t-sec:#a8304a; --t-deploy:#2f5bb7; --t-mon:#187a4f; --t-backup:#8a5a12;
   }
   /* ── 어두운 테마 (시스템 설정) ── */
   @media (prefers-color-scheme: dark){
@@ -70,7 +70,7 @@
       --t-health:#7fd8a8; --t-ware:#f2b562;
       --t-angel:#f2d27a; --t-devil:#ff8f97;
       --t-ink:#9ab6ec; --t-margin:#f08a98;
-      --t-net:#6fd3df; --t-sec:#f592a6; --t-deploy:#93b2f0; --t-mon:#7fd8a8;
+      --t-net:#6fd3df; --t-sec:#f592a6; --t-deploy:#93b2f0; --t-mon:#7fd8a8; --t-backup:#f0c27a;
     }
   }
   /* ── 어두운 테마 (토글로 직접 선택) ── */
@@ -89,7 +89,7 @@
     --t-health:#7fd8a8; --t-ware:#f2b562;
     --t-angel:#f2d27a; --t-devil:#ff8f97;
     --t-ink:#9ab6ec; --t-margin:#f08a98;
-    --t-net:#6fd3df; --t-sec:#f592a6; --t-deploy:#93b2f0; --t-mon:#7fd8a8;
+    --t-net:#6fd3df; --t-sec:#f592a6; --t-deploy:#93b2f0; --t-mon:#7fd8a8; --t-backup:#f0c27a;
   }
 
   *{box-sizing:border-box}
@@ -233,6 +233,8 @@
   .services{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:16px;font-size:14px}
   .services a{font-family:"JetBrains Mono",monospace;font-size:13px}
   .services span{color:var(--muted)}
+  .sec-title .admin-link{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:13.5px;padding:6px 14px}
+  .sec-title .admin-link small{color:var(--muted);font-size:12px;font-weight:400}
 
   footer{margin:56px auto 32px;max-width:960px;padding:0 20px}
   footer .bar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 22px;border-radius:16px;color:var(--muted);font-size:14px}
@@ -316,6 +318,7 @@
   .t-sec{--c:var(--t-sec);--icon:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='black' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'><path d='M50 6 88 20v28c0 22-16 38-38 46C28 86 12 70 12 48V20Z'/><path d='M33 50l12 12 22-24'/></svg>")}
   .t-deploy{--c:var(--t-deploy);--icon:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='black' stroke-width='5'><circle cx='28' cy='18' r='9'/><circle cx='28' cy='82' r='9'/><circle cx='74' cy='36' r='9'/><path d='M28 27v46M74 45c0 20-36 16-44 30'/></svg>")}
   .t-mon{--c:var(--t-mon);--icon:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='black' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'><path d='M10 8v82h82'/><path d='M22 70 40 46 54 58 72 26 88 36'/></svg>")}
+  .t-backup{--c:var(--t-backup);--icon:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='black' stroke-width='5' stroke-linejoin='round'><ellipse cx='50' cy='20' rx='32' ry='11'/><path d='M18 20v60c0 6 14 11 32 11s32-5 32-11V20'/><path d='M18 40c0 6 14 11 32 11s32-5 32-11M18 60c0 6 14 11 32 11s32-5 32-11'/></svg>")}
   /* 서버 구성도: 터미널 창 */
   pre.diagram.term{position:relative;padding-top:38px;background:#11171b;color:#bfe8cd;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
   pre.diagram.term::before{content:"";position:absolute;top:14px;left:16px;width:10px;height:10px;border-radius:50%;
@@ -627,19 +630,24 @@
 
   <!-- 서버 · OS -->
   <section id="server">
-    <div class="sec-title"><h2>서버</h2><span>이 사이트가 돌아가는 곳 — 집에 있는 미니 PC 한 대</span></div>
+    <div class="sec-title"><h2>서버</h2><span>이 사이트가 돌아가는 곳 — 집에 있는 미니 PC 한 대</span>
+      <a class="btn neu admin-link" href="https://admin.donggyun.app" rel="nofollow">관리 화면 ↗ <small>본인 로그인</small></a></div>
     <div class="lab glass">
 <pre class="diagram mono term">방문자 ─▶ donggyun.app (Cloudflare, HTTPS)
             ══ Cloudflare Tunnel ══▶ homelab (Ubuntu · Docker)
                                        ├─ nginx          이 페이지
                                        ├─ spec · wms     데모 앱 (Tomcat + MySQL)
+                                       ├─ jejari · lifecoach · dativus   프로젝트 데모
                                        ├─ Prometheus + Grafana   상태 수집·경보
-                                       └─ 관리 도구는 Tailscale 사설망 안에서만</pre>
+                                       └─ admin          관리 화면 (Cloudflare Access 로그인)</pre>
       <div class="services">
         <span>운영 중인 주소</span>
         <a href="https://donggyun.app">donggyun.app</a>
         <a href="https://spec.donggyun.app">spec.donggyun.app</a>
         <a href="https://wms.donggyun.app">wms.donggyun.app</a>
+        <a href="https://jejari.donggyun.app">jejari.donggyun.app</a>
+        <a href="https://lifecoach.donggyun.app">lifecoach.donggyun.app</a>
+        <a href="https://dativus.donggyun.app">dativus.donggyun.app</a>
       </div>
     </div>
 
@@ -651,12 +659,12 @@
 
       <article class="card glass themed t-sec"><span class="deco" aria-hidden="true"></span>
         <div class="card-head"><h3>접근 · 보안</h3><span class="status on">운영 중</span></div>
-        <p>SSH는 키 로그인만 허용하고, 관리 도구(SSH·Grafana 등)는 Tailscale 사설망 안에서만 씁니다. 로그인·실패·재시작은 디스코드로 알림이 옵니다.</p>
+        <p>SSH는 키 로그인만 허용하고 Tailscale 사설망 안에서만 씁니다. 웹 관리 화면은 Cloudflare Access 로그인(본인 계정만)을 거치고, 앱도 로그인 증명을 한 번 더 확인합니다. 로그인·실패·재시작은 디스코드로 알림이 옵니다.</p>
       </article>
 
       <article class="card glass themed t-deploy"><span class="deco" aria-hidden="true"></span>
         <div class="card-head"><h3>배포</h3><span class="status on">운영 중</span></div>
-        <p><span class="mono">main</span>에 push하면 서버가 5분마다 <span class="mono">git pull --ff-only</span>로 받아 바로 반영합니다. 공개 데모 DB는 매일 새벽 4시 처음 상태로 되돌립니다.</p>
+        <p>각 프로젝트의 <span class="mono">main</span>에 병합하면 서버가 5분 안에 스스로 받아 다시 띄우고, 건강 확인에 실패하면 이전 버전으로 되돌립니다. 팀 저장소는 관리 화면의 업데이트 버튼으로만 반영합니다. 공개 데모 DB는 매일 새벽 4시 처음 상태로 되돌립니다.</p>
       </article>
 
       <article class="card glass themed t-mon"><span class="deco" aria-hidden="true"></span>
@@ -665,9 +673,9 @@
       </article>
 
       <!-- 준비되면 placeholder → glass, todo → on -->
-      <article class="card placeholder">
-        <div class="card-head"><h3>백업</h3><span class="status todo">준비 중</span></div>
-        <p>데모 DB를 매일 덤프해 집 밖 저장소로 옮기고, 복구 시험까지 하는 구성을 준비하고 있습니다.</p>
+      <article class="card glass themed t-backup"><span class="deco" aria-hidden="true"></span>
+        <div class="card-head"><h3>백업</h3><span class="status on">운영 중</span></div>
+        <p>매일 새벽 MySQL·Oracle·MongoDB·PostgreSQL을 덤프해 서버 안에 7일, 집 밖 저장소(Cloudflare R2)에 암호화 사본을 둡니다. 한 달에 한 번 빈 DB에 되살려 보는 복구 시험을 합니다.</p>
       </article>
 
       <article class="card placeholder">
