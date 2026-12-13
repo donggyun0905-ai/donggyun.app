@@ -1,0 +1,13 @@
+# Dativus FastAPI — 저장소 Dativus_Ai/Dockerfile과 같고, torch만 CPU용으로 먼저 깐다
+# (requirements.txt의 torch==2.10.0은 2.10.0+cpu로도 만족되므로 CUDA판을 다시 받지 않는다)
+FROM python:3.11-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
+ && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt .
+RUN pip install --no-cache-dir torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu \
+ && pip install --no-cache-dir -r requirements.txt \
+ && ! pip list 2>/dev/null | grep -qi '^nvidia-'
+COPY . .
+EXPOSE 8000
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

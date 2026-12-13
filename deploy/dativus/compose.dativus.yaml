@@ -1,0 +1,74 @@
+# Dativus homelab 축소판 — Dativus 저장소 docker-compose.yml 위에 겹친다 (안내서 deploy/docker-compose.server.yml 대신)
+#
+#   cd /home/dg/hub/dativus
+#   docker compose -p dativus -f docker-compose.yml -f /home/dg/hub/src/deploy/dativus/compose.dativus.yaml up -d --build
+#
+# 안내서(오라클 24GB 기준)와 다른 점 — homelab은 남은 메모리가 약 8GB라서
+#   - 모든 서비스에 메모리 상한. Neo4j·Spring 힙을 낮춤
+#   - Ollama는 호스트 설치 대신 컨테이너 (sudo·방화벽 규칙 불필요, 밖으로 포트 없음). 모델 qwen2.5:3b
+#   - fastapi는 CPU용 torch로 빌드 (기본 torch는 CUDA 라이브러리 수 GB를 받는다)
+#   - 공개는 기존 Cloudflare Tunnel: dativus.donggyun.app → 127.0.0.1:8086 (frontend)
+#   - 포트는 frontend 8086과 밤 작업이 부르는 fastapi 8000만, 둘 다 127.0.0.1
+services:
+  db:
+    ports: !reset []
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=40"]
+    mem_limit: 256m
+
+  neo4j:
+    ports: !reset []
+    environment:
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 192m
+    mem_limit: 1g
+
+  spring:
+    ports: !reset []
+    environment:
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN},http://localhost
+      JAVA_TOOL_OPTIONS: -Xms256m -Xmx512m -XX:MaxMetaspaceSize=192m
+    mem_limit: 900m
+
+  fastapi:
+    build:
+      context: ./Dativus_Ai
+      dockerfile: ${HOMELAB_DATIVUS_DIR:-/home/dg/hub/src/deploy/dativus}/Dockerfile.ai
+    ports: !override
+      - "127.0.0.1:8000:8000"   # 밤 작업(Brain_Data make memory-night)이 서버 안에서 부른다
+    environment:
+      ALLOWED_ORIGINS: https://${DOMAIN},http://localhost
+      BRAIN_KAFKA_BOOTSTRAP: kafka:9092
+      MEMORY_CONSOLIDATION: sleep
+      OLLAMA_BASE_URL: http://ollama:11434
+    volumes:
+      - fastapi_data:/app/data
+    networks: [default, brain]
+    depends_on:
+      ollama: { condition: service_started }
+    mem_limit: 3500m   # bge-m3(fp32)+torch 상주 약 2.9GB (2026-12-13 실측)
+
+  ollama:
+    image: ollama/ollama:0.40.22
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: 5m          # 5분 안 쓰면 모델을 메모리에서 내린다
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes:
+      - ollama_data:/root/.ollama
+    mem_limit: 3500m
+
+  frontend:
+    ports: !override
+      - "127.0.0.1:8086:80"
+    mem_limit: 64m
+
+networks:
+  brain:
+    external: true
+    name: data-brain_default
+
+volumes:
+  fastapi_data:
+  ollama_data:

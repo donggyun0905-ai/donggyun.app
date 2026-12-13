@@ -1,0 +1,25 @@
+# Brain_Data homelab 축소판 — Kafka + ClickHouse만 (Flink·controller·Prometheus·Grafana는 띄우지 않는다)
+# Kafka 데이터는 볼륨 없이 둔다 (7일 보관 버퍼. 토픽은 kafka-init이 다시 만든다)
+#   Flink 없이도 창 기록(activity)과 밤 하루 요약은 동작 (안내서 6장, ADR-0025). 빠지는 건 대화 기억 실시간 작업뿐
+#
+#   cd /home/dg/hub/brain_data
+#   docker compose -f docker-compose.yml -f /home/dg/hub/src/deploy/dativus/brain-data.homelab.yaml \
+#     --profile core up -d kafka kafka-init clickhouse
+services:
+  kafka:
+    ports: !override [ "127.0.0.1:29092:29092" ]
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    restart: unless-stopped
+    mem_limit: 900m
+  clickhouse:
+    ports: !override [ "127.0.0.1:8123:8123" ]
+    restart: unless-stopped
+    # 원본 compose엔 볼륨이 없어 컨테이너를 다시 만들면 창 기록·대화 기억 표가 사라진다 → 볼륨에 둔다
+    # (새 볼륨이 비어 있을 때만 infra/clickhouse/init.sql이 돈다)
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    mem_limit: 1g
+
+volumes:
+  clickhouse-data:
