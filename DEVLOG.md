@@ -27,6 +27,7 @@
 - 사이트 `donggyun.app` · 스펙 오디세이 `spec.donggyun.app` · WMS 데모 `wms.donggyun.app` (`f1885e3`, 매일 04:00 데모 DB 초기화)
 - 제자리 `deploy/jejari` (2026-12-12): app·caddy·oracle·mongo·redis·kafka, `127.0.0.1:8084` → **`jejari.donggyun.app` 공개(2026-12-12)**. 실제 시간표(README ⑤) 남음 → [`deploy/jejari/README.md`](deploy/jejari/README.md)
 - 라이프코치 `deploy/life-coach` (2026-12-12): web(caddy)·api(FastAPI)·db(PostgreSQL), `127.0.0.1:8085`. 소스는 Life-Coach `fix/per-device-auth` 브랜치(아직 main 아님). **`lifecoach.donggyun.app` 공개(2026-12-12)**, 백업 적용됨 → [`deploy/life-coach/README.md`](deploy/life-coach/README.md)
+- 참고·백업용 사본 (2026-12-13): `/home/dg/hub/dativus`(+`docs/server-deploy` 브랜치), `/home/dg/hub/brain_data`. **여기서 띄우지 않음** — Dativus 안내서(`docs/deploy-server.md`)가 대상을 오라클 ARM으로 정함. 얕은 사본이라 자동 갱신 안 됨
 - Grafana · Prometheus · node_exporter (서버 안에서만)
 - 백업 `homelab-backup.timer` 매일 03:30 → 서버 안 7일 + Cloudflare R2 `homelab-backup` 버킷 (restic 암호화). 실패하면 디스코드 알림
 - tmux 세션 `claude` = Remote Control(서버 세션). 2026-12-12 확인: `ops`는 없음
@@ -67,6 +68,15 @@
 ---
 
 ## 기록 (최신이 위)
+
+### 2026-12-13 · 서버 세션 (Dativus 안내서 검토)
+
+**한 일**
+- Dativus·Brain_Data를 `/home/dg/hub/`에 받음 (참고·백업용으로 둠)
+- `docs/server-deploy`의 `docs/deploy-server.md` 2장(서버 점검)만 실행 → 메모리(전체 14GB, 남은 약 7GB)·GPU 없음·포트 겹침(8080·8081·3000·9090, 80/443은 터널 방식) 때문에 멈추고 보고
+- 사용자 결정: Dativus는 오라클 무료 ARM. 안내서가 그에 맞게 고쳐짐 (`7ca6b16`, `5586b79`). 검토해서 지적한 3개(터널 방식이면 Ollama 방화벽 규칙 빠짐, 문구, cloudflared 버전 고정) 모두 반영 확인
+
+**남은 일**: 오라클 인스턴스 만들기 → 그 서버에서 안내서 2장부터
 
 ### 2026-12-12 · 서버 세션 (라이프코치 인증 수정·배포)
 
