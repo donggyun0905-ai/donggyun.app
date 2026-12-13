@@ -219,7 +219,7 @@ function renderProjects(projects) {
         const st = c.state === 'running' ? (c.health ? `${c.status.split(' (')[0]} · ${c.health}` : c.status) : c.status;
         return el('tr', {},
           el('td', {}, el('div', { text: c.service || c.name }), el('div', { class: `st ${bad ? 'bad' : ''}`, text: (bad ? '✕ ' : '') + st })),
-          el('td', { class: 'mem', text: c.mem == null ? '' : c.mem_limit ? `${mb(c.mem)} / ${mb(c.mem_limit)}` : mb(c.mem) }),
+          el('td', { class: 'mem', text: c.mem == null ? '' : c.mem_limit && !(lastHost.mem_total && c.mem_limit >= lastHost.mem_total * 0.95) ? `${mb(c.mem)} / ${mb(c.mem_limit)}` : mb(c.mem) }),
           el('td', { class: 'act' }, el('button', { type: 'button', text: '로그', 'aria-label': `${c.name} 로그`, onclick: () => openLogs(c.name) })));
       }))));
     }
@@ -241,12 +241,12 @@ function renderJobs(j) {
   const b = j.backup || {};
   const bOk = b.result === 'success' && b.completed_ok !== false;
   cards.push(el('div', { class: 'job' },
-    el('h3', {}, '백업 (DB → R2)', el('span', { class: `pill ${!b.result ? 'absent' : bOk ? 'ok' : 'down'}`, text: !b.result ? '기록 없음' : bOk ? '성공' : '실패' })),
+    el('h3', {}, '백업 (DB → R2)', el('span', { class: `pill ${!b.result ? 'none' : bOk ? 'ok' : 'down'}`, text: !b.result ? '기록 없음' : bOk ? '성공' : '실패' })),
     dl([['마지막 실행', clock(parseTs(b.started))], ['끝난 시각', clock(parseTs(b.finished))], ['다음 실행', clock(parseTs(b.next_run))], ['타이머', b.timer_active || '–']]),
     logBlock('마지막 실행 로그', b.log)));
   const n = j.night || {};
   cards.push(el('div', { class: 'job' },
-    el('h3', {}, 'Dativus 밤 작업', el('span', { class: `pill ${!n.exists ? 'absent' : n.ok ? 'ok' : 'down'}`, text: !n.exists ? '기록 없음' : n.ok ? '성공' : '확인 필요' })),
+    el('h3', {}, 'Dativus 밤 작업', el('span', { class: `pill ${!n.exists ? 'none' : n.ok ? 'ok' : 'down'}`, text: !n.exists ? '기록 없음' : n.ok ? '성공' : '확인 필요' })),
     logBlock('마지막 실행 로그', n.log) || el('div', { class: 'muted', text: '아직 실행 기록이 없어요.' })));
   cards.push(el('div', { class: 'job' }, el('h3', { text: '예약 작업 (cron)' }),
     el('table', { class: 'crons' }, el('tbody', {}, (j.cron || []).map(c => el('tr', {},

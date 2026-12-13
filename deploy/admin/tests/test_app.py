@@ -106,6 +106,11 @@ def test_mask_hides(raw, leak):
     assert leak not in mask(raw)
 
 
+def test_mask_keeps_versions():
+    assert "Chrome/129.0.0.0" in mask("Chrome/129.0.0.0 Safari/537.36 \"192.255.1.2\"")
+    assert "192.255.1.2" not in mask("Chrome/129.0.0.0 Safari/537.36 \"192.255.1.2\"")
+
+
 def test_mask_keeps_useful():
     line = "2026-12-13 03:30:01 덤프 시작: dativus / PostgreSQL dativus_db from 172.31.85.10 v1.2.3.4 127.0.0.1"
     assert mask(line) == line

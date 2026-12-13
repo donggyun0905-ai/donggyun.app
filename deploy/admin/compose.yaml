@@ -7,7 +7,11 @@ services:
   dockerproxy:
     image: linuxserver/socket-proxy:3.4.9-r0-ls109
     environment:
-      CONTAINERS: 1      # 목록·stats·logs
+      CONTAINERS: 1      # 목록·stats
+      ALLOW_LOGS: 1      # 로그 읽기
+      ALLOW_ARCHIVE: 0   # 컨테이너 안 파일 꺼내기 막음
+      ALLOW_EXPORT: 0
+      ALLOW_TOP: 0
       POST: 0            # 바꾸는 요청 전부 막음
       ALLOW_START: 0
       ALLOW_STOP: 0
