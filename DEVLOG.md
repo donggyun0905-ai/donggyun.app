@@ -47,7 +47,7 @@
 7. 포트폴리오: 제자리 상세 페이지, 사이트 `백업` 카드 갱신
 8. Dativus (사용자): 브라우저로 가입·로그인·대화 확인 · `/etc/homelab/backup.env`에 Dativus DB·`.env` 추가 후 `sudo homelab-backup`으로 확인
 9. 관리 화면 3차: OS 연결(브라우저 터미널·데스크톱), 사이트 "서버" 탭
-10. 자동 반영: 스펙 오디세이 ✅(dg cron `infra/auto-update`) · Dativus는 사용자가 `sudo`로 타이머 설치 필요 · 라이프코치는 `fix/per-device-auth` main 병합 뒤 서버를 main으로 · WMS는 담당 세션에 묻기
+10. 자동 반영: 스펙 오디세이 ✅(dg cron `infra/auto-update`) · Dativus 타이머 ✅ (2026-12-13 21:40 설치, 5분마다 정상) · 라이프코치는 `fix/per-device-auth` main 병합 뒤 서버를 main으로 · WMS는 담당 세션에 묻기
 11. 스펙 오디세이 `GROQ_API_KEY` (AI 기능 꺼져 있음) · ufw, cloudflared 지표 포트 등 (선택)
 
 ### 프로젝트 배치 (2026-12-12 결정)
@@ -105,6 +105,7 @@
     - Brain 켜기(이미 켜짐)는 done
     - 제자리 업데이트(새 커밋 0)는 "이미 최신"
     - API 테스트 30개 통과
+- Dativus 자동 반영 타이머: 사용자가 설치함 (dg로 실행). 21:40·21:45 실행 모두 success
 
 ### 2026-12-13 · 서버 세션 (Dativus 축소판 배포)
 
