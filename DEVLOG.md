@@ -26,7 +26,7 @@
 
 - 사이트 `donggyun.app` · 스펙 오디세이 `spec.donggyun.app` · WMS 데모 `wms.donggyun.app` (`f1885e3`, 매일 04:00 데모 DB 초기화)
 - 제자리 `deploy/jejari` (2026-12-12): app·caddy·oracle·mongo·redis·kafka, `127.0.0.1:8084` → **`jejari.donggyun.app` 공개(2026-12-12)**. 실제 시간표(README ⑤) 남음 → [`deploy/jejari/README.md`](deploy/jejari/README.md)
-- 라이프코치 `deploy/life-coach` (2026-12-12): web(caddy)·api(FastAPI)·db(PostgreSQL), `127.0.0.1:8085`. 소스는 Life-Coach `fix/per-device-auth` 브랜치(아직 main 아님). **`lifecoach.donggyun.app` 공개(2026-12-12)**, 백업 적용됨 → [`deploy/life-coach/README.md`](deploy/life-coach/README.md)
+- 라이프코치 `deploy/life-coach` (2026-12-12): web(caddy)·api(FastAPI)·db(PostgreSQL), `127.0.0.1:8085`. 소스는 Life-Coach main(`71f2ffd`, 인증 수정 PR #6 병합 2026-12-13) — main 병합 시 5분 안에 자동 반영. **`lifecoach.donggyun.app` 공개(2026-12-12)**, 백업 적용됨 → [`deploy/life-coach/README.md`](deploy/life-coach/README.md)
 - Dativus 축소판 `deploy/dativus` (2026-12-13): 오라클 가입이 막혀 homelab에 줄여서 올림. frontend·spring·fastapi·db·neo4j·ollama(qwen2.5:3b) + Brain_Data kafka·clickhouse. `127.0.0.1:8086` → **`dativus.donggyun.app` 공개(2026-12-13)**, Groq 키 넣음. 소스 `/home/dg/hub/dativus`(`docs/server-deploy`)·`/home/dg/hub/brain_data` — 공개 저장소라 서버에서 push 안 함 → [`deploy/dativus/README.md`](deploy/dativus/README.md)
 - 관리 화면 `deploy/admin` (2026-12-13): `127.0.0.1:8087`, 읽기 전용(서버 지표·프로젝트·로그·작업 기록). 앱이 Cloudflare Access JWT를 검사 — **`admin.donggyun.app` 연결(2026-12-13), Cloudflare Access(본인 이메일만)**. 수집기 dg crontab 2분마다 → [`deploy/admin/README.md`](deploy/admin/README.md)
 - Grafana · Prometheus · node_exporter (서버 안에서만)
@@ -42,12 +42,12 @@
 2. **제자리 실제 시간표** (사용자, 집에서): `.env`에 공공데이터 키 → `sudo bash deploy/jejari/install.sh` → 첫 시간표 갱신. 그 전엔 오늘·내일 검색에 열차 없음 (터널 연결은 2026-12-12 완료)
 3. ~~제자리 DB 백업 적용~~ ✅ 2026-12-12 15:07 (MySQL·Oracle·MongoDB → R2)
 4. 보안 업데이트 적용, SSH 다듬기
-5. 라이프코치 (사용자, 집에서): ① `sudo bash infra/backup/install.sh` 한 번 더 (restic 정리 수정 적용) ② Life-Coach `fix/per-device-auth` 검토 → main 합치기 ③ 안드로이드 앱 다시 빌드(서버 주소만, 토큰 칸 없어짐)·폰에서 전송 확인 ④ (선택) `GOOGLE_API_KEY`로 알약 분석
+5. 라이프코치 (사용자, 집에서): ① `sudo bash infra/backup/install.sh` 한 번 더 (restic 정리 수정 적용) ~~② main 합치기~~ ✅ ③ 안드로이드 앱 다시 빌드(서버 주소만, 토큰 칸 없어짐)·폰에서 전송 확인 ④ (선택) `GOOGLE_API_KEY`로 알약 분석
 6. 데스크톱(브라우저로 쓰는 Ubuntu): 쓸 때만 켜는 방식, 상한 2.5GB — 프로젝트 배포 뒤 실제 메모리 보고
 7. 포트폴리오: 제자리 상세 페이지, 사이트 `백업` 카드 갱신
 8. Dativus (사용자): 브라우저로 가입·로그인·대화 확인 · `/etc/homelab/backup.env`에 Dativus DB·`.env` 추가 후 `sudo homelab-backup`으로 확인
 9. 관리 화면 3차: OS 연결(브라우저 터미널·데스크톱), 사이트 "서버" 탭
-10. 자동 반영: 스펙 오디세이 ✅(dg cron `infra/auto-update`) · Dativus 타이머 ✅ (2026-12-13 21:40 설치, 5분마다 정상) · 라이프코치는 `fix/per-device-auth` main 병합 뒤 서버를 main으로 · WMS는 담당 세션에 묻기
+10. 자동 반영: 스펙 오디세이 ✅(dg cron `infra/auto-update`) · Dativus 타이머 ✅ (2026-12-13 21:40 설치, 5분마다 정상) · 라이프코치 ✅ (PR #6 병합 후 서버를 main으로) · WMS는 담당 세션에 묻기
 11. 스펙 오디세이 `GROQ_API_KEY` (AI 기능 꺼져 있음) · ufw, cloudflared 지표 포트 등 (선택)
 
 ### 프로젝트 배치 (2026-12-12 결정)
@@ -105,6 +105,7 @@
     - Brain 켜기(이미 켜짐)는 done
     - 제자리 업데이트(새 커밋 0)는 "이미 최신"
     - API 테스트 30개 통과
+- 라이프코치: 인증 수정 PR #6 squash 병합(`71f2ffd`, CI 4개 통과) → 서버 소스를 main으로 바꿈. 내용이 같아 다시 빌드하지 않음
 - Dativus 자동 반영 타이머: 사용자가 설치함 (dg로 실행). 21:40·21:45 실행 모두 success
 
 ### 2026-12-13 · 서버 세션 (Dativus 축소판 배포)
