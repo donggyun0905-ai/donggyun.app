@@ -1,7 +1,7 @@
 # homelab 관리 화면 (`admin.donggyun.app`)
 
 서버 상태, 그래프, 프로젝트별 컨테이너와 로그, 백업·cron 기록을 한 화면에서 본다.
-2차(2026-12-13)부터 **업데이트·켜기·끄기·재시작 버튼**이 있다. OS 연결은 3차.
+2차(2026-12-13)부터 **업데이트·켜기·끄기·재시작 버튼**이 있다. 3차(같은 날)부터 **브라우저 터미널**(`/term`)이 있다.
 
 | 구성 | 내용 |
 |---|---|
@@ -10,6 +10,7 @@
 | `collect.py` | dg crontab 2분마다. 백업(systemd)·cron·밤 작업 로그·소스 커밋·업데이트 수 → `~/.local/state/homelab-admin/host.json` (가린 뒤 저장) |
 | 그래프 | Prometheus(node_exporter) 서버 전체 지표. 컨테이너 메모리는 docker stats |
 | `runner.py` | dg crontab 1분마다(안에서 10초 간격). 버튼 요청 파일을 읽어 **정해 둔 동작만** 실행 |
+| `term.sh` | dg crontab 1분마다. ttyd(`~/.local/bin/ttyd`)가 꺼져 있으면 유닉스 소켓으로 다시 띄운다 |
 
 ## 버튼 (2차)
 
@@ -29,6 +30,26 @@
 - 끈 프로젝트는 자동 반영이 건너뛴다 (`lib.sh is_off`). 예외로 Dativus 타이머는 꺼 둔 상태를 모른다.
 - CSRF 막기: POST는 `X-Admin-Request: 1` 머리말 + Origin 일치 + JSON일 때만 받는다.
 - 새 커밋 감지: `collect.py`가 10분에 한 번 `git fetch`·`ls-remote`를 하고, 그 결과로 카드에 "새 커밋 N개"를 띄운다.
+
+## 터미널 (3차)
+
+관리 화면 위쪽 **터미널 ↗** → `admin.donggyun.app/term`. 서버 `dg` 계정 셸이다 (sudo는 비밀번호를 직접 입력).
+
+```
+브라우저 xterm.js ─wss─ Cloudflare Access ─ 앱 /api/term/ws (JWT·Origin 다시 검사)
+                                             └─ 유닉스 소켓 ~/.local/state/homelab-admin/term/ttyd.sock (폴더 700)
+                                                 └─ ttyd (dg) ─ tmux new -A -s web
+```
+
+- **포트가 없다.** ttyd는 TCP를 열지 않고 소켓만 쓴다. 그 소켓에 붙는 건 관리 화면 컨테이너뿐이다.
+- 웹소켓은 http 미들웨어를 타지 않으므로 `term_ws`에서 같은 JWT 검사 + Origin이 `ADMIN_ORIGIN`과 같은지 본다 (다른 사이트가 쿠키를 실어 여는 것 차단).
+- 동시 2창, 입력 없이 30분이면 연결만 끊는다. 셸은 tmux `web` 세션이라 창을 닫아도 남고 다시 열면 이어진다.
+- 열고 닫을 때 컨테이너 로그에 남는다: `docker logs admin-admin-1 | grep term`.
+- ttyd: 공식 릴리스 1.7.7 정적 바이너리(SHA256 확인). apt 패키지는 root `login` 서비스를 켜는 기본 설정이라 쓰지 않았다.
+  다시 받기: `curl -LO https://github.com/tsl0922/ttyd/releases/download/1.7.7/ttyd.x86_64` → `SHA256SUMS`와 비교 → `install -m755 ttyd.x86_64 ~/.local/bin/ttyd`.
+- xterm.js 6.0.0 + addon-fit 0.11.0은 `app/static/vendor/`에 넣어 둠(MIT, npm integrity 확인). 외부 CDN 없음.
+  xterm이 `<style>`을 만들어서 `/term` 화면만 CSP `style-src 'unsafe-inline'`(스크립트는 그대로 `'self'`).
+- 끄기: `bash term.sh stop` 후 crontab의 term.sh 줄을 주석 처리.
 
 ## 들어오는 길 (순서 중요)
 

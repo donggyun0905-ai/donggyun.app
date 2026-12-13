@@ -146,3 +146,72 @@ def test_actions_need_json(client, monkeypatch, tmp_path):
                     headers={"Cf-Access-Jwt-Assertion": token(), "X-Admin-Request": "1",
                              "Content-Type": "application/x-www-form-urlencoded"})
     assert r.status_code in (415, 422) and not list(tmp_path.glob("*.json"))
+
+
+# ── 3차: 터미널 웹소켓 ────────────────────────────────────────────────
+from starlette.websockets import WebSocketDisconnect  # noqa: E402
+
+WS_OK = {"origin": "https://admin.donggyun.app"}
+
+
+def ws_reject(client, headers):
+    with pytest.raises(WebSocketDisconnect) as e:
+        with client.websocket_connect("/api/term/ws", headers=headers):
+            pass
+    return e.value.code
+
+
+def test_term_ws_needs_token_and_origin(client):
+    assert ws_reject(client, WS_OK) == 1008                                           # 토큰 없음
+    assert ws_reject(client, {**WS_OK, "Cf-Access-Jwt-Assertion": token(OTHER)}) == 1008   # 가짜 토큰
+    assert ws_reject(client, {"origin": "https://evil.example", "Cf-Access-Jwt-Assertion": token()}) == 1008
+    assert ws_reject(client, {"Cf-Access-Jwt-Assertion": token()}) == 1008            # Origin 없음
+
+
+def test_term_page_csp(client):
+    r = get(client, "/term", token())
+    assert r.status_code == 200 and "xterm.js" in r.text
+    assert "style-src 'self' 'unsafe-inline'" in r.headers["content-security-policy"]
+    assert "script-src 'self';" in r.headers["content-security-policy"]
+    assert "unsafe-inline" not in get(client, "/", token()).headers["content-security-policy"]
+
+
+def test_term_ws_relays(client, monkeypatch, tmp_path):
+    import asyncio
+    import threading
+
+    import websockets
+
+    sock = str(tmp_path / "t.sock")
+    got = []
+    ready = threading.Event()
+
+    async def fake_ttyd(conn):                     # ttyd 흉내: 받은 걸 기록하고 '0'+출력으로 답한다
+        async for m in conn:
+            got.append(m)
+            await conn.send(b"0hello")
+
+    def run():
+        async def main_():
+            async with websockets.unix_serve(fake_ttyd, sock):
+                ready.set()
+                await asyncio.sleep(5)
+        asyncio.run(main_())
+
+    threading.Thread(target=run, daemon=True).start()
+    ready.wait(3)
+    monkeypatch.setattr(main, "TERM_SOCK", sock)
+    with client.websocket_connect("/api/term/ws", headers={**WS_OK, "Cf-Access-Jwt-Assertion": token()}) as ws:
+        ws.send_bytes(b'{"AuthToken":"","columns":80,"rows":24}')
+        assert ws.receive_bytes() == b"0hello"
+        ws.send_bytes(b"0ls\r")
+        assert ws.receive_bytes() == b"0hello"
+    assert got[1] == b"0ls\r"
+
+
+def test_term_ws_when_ttyd_off(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "TERM_SOCK", str(tmp_path / "none.sock"))
+    with client.websocket_connect("/api/term/ws", headers={**WS_OK, "Cf-Access-Jwt-Assertion": token()}) as ws:
+        with pytest.raises(WebSocketDisconnect) as e:
+            ws.receive_bytes()
+    assert e.value.code == 1011

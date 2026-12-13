@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>homelab 터미널</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/vendor/xterm.css">
+<script src="/static/vendor/xterm.js" defer></script>
+<script src="/static/vendor/addon-fit.js" defer></script>
+<script src="/static/term.js" defer></script>
+</head>
+<body class="term-body">
+<header class="top">
+  <div class="brand"><a class="mark" href="/" title="관리 화면으로">DG</a> homelab 터미널</div>
+  <div class="meta">
+    <span id="term-state" class="pill none" role="status">연결 중…</span>
+    <button id="term-reconnect" type="button" hidden>다시 연결</button>
+    <a href="/">관리 화면</a>
+  </div>
+</header>
+<p class="term-note muted">
+  서버 <b>dg</b> 계정 셸 (tmux <code>web</code> 세션 — 창을 닫아도 작업은 남고 다시 열면 이어짐).
+  sudo는 비밀번호를 직접 입력해야 합니다. 30분 동안 입력이 없으면 연결만 끊깁니다.
+</p>
+<div id="term" class="term-box"></div>
+</body>
+</html>

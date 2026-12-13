@@ -19,7 +19,7 @@
 | 서버에서 push | 이 저장소 전용 배포 키(쓰기). `origin`의 **push 주소만** `git@github-donggyun-app:…`(`~/.ssh/config` 별칭), pull은 https 그대로. 커밋 작성자는 저장소 설정 `Claude <noreply@anthropic.com>` |
 | 공개 | Cloudflare Tunnel (`tunnel-cloudflared-1` 컨테이너, 토큰 방식 → 공개 주소는 Cloudflare 대시보드에서 관리). 공유기 포트는 열지 않음. **Always Use HTTPS 켬**(http → 301 https, 2026-12-12) |
 | 관리 접속 | Tailscale (실행 중) · SSH 키 로그인만, root 로그인 금지 |
-| 서비스 (모두 `127.0.0.1`) | 8081 사이트(nginx로 추정) · 8082 스펙 오디세이 · 8083 WMS 데모 · 8084 제자리(caddy) · 8085 라이프코치(caddy) · 8086 Dativus(nginx; 8000 fastapi·8123 ClickHouse·29092 Kafka도 서버 안) · 8087 관리 화면(`admin.donggyun.app`, Cloudflare Access) · 2391 docker 읽기 프록시 · 3000 Grafana · 9090 Prometheus · 9100 node_exporter · 8080/26089 code-server (`dg`, 26089는 보조 프로세스) |
+| 서비스 (모두 `127.0.0.1`) | 8081 사이트(nginx로 추정) · 8082 스펙 오디세이 · 8083 WMS 데모 · 8084 제자리(caddy) · 8085 라이프코치(caddy) · 8086 Dativus(nginx; 8000 fastapi·8123 ClickHouse·29092 Kafka도 서버 안) · 8087 관리 화면(`admin.donggyun.app`, Cloudflare Access; 브라우저 터미널은 포트 없이 ttyd 유닉스 소켓) · 2391 docker 읽기 프록시 · 3000 Grafana · 9090 Prometheus · 9100 node_exporter · 8080/26089 code-server (`dg`, 26089는 보조 프로세스) |
 | 외부에 열린 포트 | SSH 22 (집 네트워크·Tailscale에서만 닿음) · cloudflared 지표 `*:20241` |
 | 백업 | `homelab-backup.timer` 매일 03:30 · 스펙 오디세이(MySQL)·제자리(Oracle·MongoDB) DB + `.env` → 서버 안 7일 + R2(`homelab-backup` 버킷) 암호화 사본. 설정 `/etc/homelab/backup.env` (2026-12-12 설치·복구 시험 성공) |
 | 디스코드 알림 | 백업 실패(`backup.env`) · 서버 로그인/실패 · Grafana 경보. **로그인 알림·Grafana 쪽 설정 위치는 아직 문서에 없음** |
@@ -34,7 +34,7 @@
 | `deploy/spec-odyssey/` | 스펙 오디세이 데모 (Tomcat + MySQL, compose) |
 | `deploy/life-coach/` | 라이프코치 — 소스 `/home/dg/hub/life-coach`(별도 배포 키로 push, 별칭 `github-life-coach`). `.env`는 이 폴더(600). [`README`](deploy/life-coach/README.md) |
 | `deploy/dativus/` | Dativus 축소판 — 소스 `/home/dg/hub/dativus`·`/home/dg/hub/brain_data`(공개 저장소, 서버에서 push 안 함) 위에 겹치는 설정. [`README`](deploy/dativus/README.md) |
-| `deploy/admin/` | homelab 관리 화면 — Cloudflare Access 뒤, 앱도 JWT 검사. 1차 읽기 전용. [`README`](deploy/admin/README.md) |
+| `deploy/admin/` | homelab 관리 화면 — Cloudflare Access 뒤, 앱도 JWT 검사. 그래프·버튼(2차)·브라우저 터미널(3차). [`README`](deploy/admin/README.md) |
 | `deploy/jejari/` | 제자리 데모 — 팀 저장소(`/home/dg/hub/jejari`, 정한 커밋) 위에 덧붙이는 설정. `.env`도 그 폴더에. [`README`](deploy/jejari/README.md) |
 | `deploy/wms/` | WMS 데모 — **다른 세션 담당. 먼저 [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md)를 읽을 것** |
 | `infra/` | 서버 점검(`inspect.sh`), DB 백업·복구 시험(`backup/`), 자동 반영(`auto-update/`: 스펙 오디세이·라이프코치, dg cron) — [`infra/README.md`](infra/README.md) |
@@ -66,7 +66,7 @@
 
 - [x] **백업 설치** — 2026-12-12 완료. 한 달에 한 번 `sudo homelab-restore test`로 복구 시험
 - [ ] **제자리 실제 시간표** — 공공데이터 키 → 시간표 타이머 설치 (`deploy/jejari/README.md` ⑤). 공개(`jejari.donggyun.app`)는 2026-12-12 완료
-- [ ] **보안 업데이트 적용** — 점검 당시 23개(보안 4개) 대기: `sudo apt update && sudo apt upgrade -y`
+- [x] **보안 업데이트 적용** — 2026-12-13 완료. 관리 화면에 대기 수가 뜨면 같은 명령(`sudo apt update && sudo apt upgrade -y`)
 - [ ] **SSH 다듬기** — `X11Forwarding no`, `MaxAuthTries 3` (`/etc/ssh/sshd_config.d/`에 별도 파일로)
 - [ ] **cloudflared 지표 포트를 서버 안으로** — `*:20241` → `--metrics 127.0.0.1:20241`
 - [ ] **ufw 켜기 (선택)** — 들어오는 연결 기본 차단, Tailscale·집 네트워크 SSH만 허용. 잠김 방지 순서 지킬 것

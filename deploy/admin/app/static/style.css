@@ -160,3 +160,20 @@ dialog.small { width: min(560px, 94vw); height: fit-content; max-height: 80vh; }
 .acts td:nth-child(3) { white-space: nowrap; }
 .acts td:last-child { width: 1%; }
 #actions { max-width: 760px; }
+
+/* 3차: 브라우저 터미널 */
+a.mark { text-decoration: none; }
+a.term-link {
+  border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px; background: var(--card);
+  text-decoration: none; font-weight: 600; white-space: nowrap;
+}
+a.term-link:hover { border-color: var(--accent); }
+.term-body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.term-note { margin: 8px 24px; font-size: 13px; }
+.term-note code { font-size: 12.5px; }
+.term-box {
+  flex: 1; min-height: 0; margin: 0 24px 20px; padding: 8px; border: 1px solid var(--line);
+  border-radius: 10px; background: #ffffff;
+}
+@media (prefers-color-scheme: dark) { .term-box { background: #0d1014; } }
+@media (max-width: 640px) { .term-note { margin: 6px 12px; } .term-box { margin: 0 6px 8px; padding: 4px; } }

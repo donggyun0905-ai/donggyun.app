@@ -19,7 +19,8 @@ from typing import Any, Callable
 
 import httpx
 import jwt
-from fastapi import Body, FastAPI, HTTPException, Request
+import websockets
+from fastapi import Body, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -34,6 +35,9 @@ DOCKER = os.environ.get("DOCKER_PROXY_URL", "http://127.0.0.1:2391")
 HOST_JSON = pathlib.Path(os.environ.get("HOST_STATUS_FILE", "/state/host.json"))
 ACT_DIR = pathlib.Path(os.environ.get("ACTIONS_DIR", "/actions"))
 ORIGIN = os.environ.get("ADMIN_ORIGIN", "https://admin.donggyun.app")
+TERM_SOCK = os.environ.get("TERM_SOCKET", "/term/ttyd.sock")   # term.sh가 띄운 ttyd (포트 없음)
+TERM_MAX = 2                 # 동시에 열 수 있는 터미널 창
+TERM_IDLE = 30 * 60          # 입력이 이만큼(초) 없으면 연결을 끊는다. tmux 세션은 남는다
 # 버튼으로 할 수 있는 일 — 서버 쪽 실행기(runner.py)의 표와 같아야 한다. 실행기가 다시 검사한다
 POWER = {"start", "stop", "restart"}
 ACTIONS: dict[str, set[str]] = {
@@ -123,8 +127,10 @@ async def access_only(request: Request, call_next):
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "no-referrer"
+    # xterm.js는 글꼴 크기용 <style>을 스스로 만든다 → 터미널 화면만 인라인 스타일 허용 (스크립트는 그대로 'self')
+    style = "'self' 'unsafe-inline'" if request.url.path == "/term" else "'self'"
     resp.headers["Content-Security-Policy"] = (
-        "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
+        f"default-src 'self'; img-src 'self' data:; style-src {style}; script-src 'self'; "
         "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
     return resp
 
@@ -378,6 +384,87 @@ async def create_action(request: Request, body: dict = Body(...)):
 @app.get("/")
 async def index():
     return FileResponse(STATIC / "index.html")
+
+
+# ── 3차: 브라우저 터미널 ──────────────────────────────────────────────
+# 브라우저(xterm.js) ⇄ 이 앱(/api/term/ws, JWT·Origin 검사) ⇄ 유닉스 소켓 ⇄ ttyd(dg) ⇄ tmux 'web'
+# http 미들웨어는 웹소켓에 적용되지 않으므로 여기서 같은 검사를 직접 한다.
+_term_open = 0
+
+
+@app.get("/term")
+async def term_page():
+    return FileResponse(STATIC / "term.html")
+
+
+def _ws_email(ws: WebSocket) -> str | None:
+    if ws.headers.get("origin") != ORIGIN:          # 다른 사이트에서 쿠키를 실어 여는 것(CSWSH) 차단
+        return None
+    token = ws.headers.get("cf-access-jwt-assertion") or ws.cookies.get("CF_Authorization", "")
+    if not token or len(token) > 8192:
+        return None
+    try:
+        return VERIFY(token)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _term_log(email: str, what: str) -> None:
+    print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} term {what} by={mask(email)}", flush=True)
+
+
+@app.websocket("/api/term/ws")
+async def term_ws(ws: WebSocket):
+    global _term_open
+    email = await run_in_threadpool(_ws_email, ws)
+    if not email:
+        await ws.close(code=1008)                    # 수락 전 close → 403으로 거절됨
+        return
+    if _term_open >= TERM_MAX:
+        await ws.close(code=1013)
+        return
+    try:
+        up = await websockets.unix_connect(TERM_SOCK, "ws://localhost/ws", subprotocols=["tty"],
+                                           open_timeout=5, max_size=None)
+    except Exception:  # noqa: BLE001
+        await ws.accept()
+        await ws.close(code=1011, reason="터미널이 꺼져 있습니다 (term.sh)")
+        return
+    await ws.accept()
+    _term_open += 1
+    _term_log(email, "open")
+
+    async def to_up():
+        while True:
+            msg = await asyncio.wait_for(ws.receive(), timeout=TERM_IDLE)
+            if msg["type"] == "websocket.disconnect":
+                return
+            data = msg.get("bytes")
+            if data is None:
+                data = (msg.get("text") or "").encode()
+            await up.send(data)
+
+    async def to_client():
+        async for m in up:
+            if isinstance(m, str):
+                await ws.send_text(m)
+            else:
+                await ws.send_bytes(m)
+
+    tasks = [asyncio.create_task(to_up()), asyncio.create_task(to_client())]
+    try:
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        for t in tasks:
+            t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        await up.close()
+        try:
+            await ws.close()
+        except (RuntimeError, WebSocketDisconnect):
+            pass
+        _term_open -= 1
+        _term_log(email, "close")
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
