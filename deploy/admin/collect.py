@@ -37,6 +37,7 @@ CRON_JOBS = {
     "deploy/wms/reset-demo.sh": "WMS 데모 초기화 (04:00)",
     "deploy/dativus/night.sh": "Dativus 밤 작업 (04:20)",
     "deploy/admin/collect.py": "관리 화면 수집 (2분마다)",
+    "infra/auto-update/auto-update.sh": "자동 반영 — 스펙 오디세이·라이프코치 (5분마다)",
 }
 
 
@@ -99,6 +100,22 @@ def night_log() -> dict:
     return {"exists": True, "log": block, "ok": any("끝" in l for l in block) and not any("Traceback" in l for l in block)}
 
 
+def auto_update() -> dict:
+    """자동 반영 기록: homelab 스크립트 로그 + Dativus systemd 타이머 기록 (반영·실패·건너뜀 줄만)"""
+    out = []
+    p = HOME / "homelab-auto-update.log"
+    if p.exists():
+        out += [l for l in p.read_text(errors="replace").splitlines() if l.startswith("[auto-update]")][-30:]
+    out += [l.split(": ", 1)[-1] for l in run("journalctl", "-u", "dati-auto-update.service", "--since", "-7d",
+                                               "-o", "short-iso", "--no-pager").splitlines() if "[auto-update]" in l][-30:]
+    out = sorted({mask(l) for l in out}, key=lambda l: l[14:33])[-40:]
+    timer = systemd_props("dati-auto-update.timer", "ActiveState", "NextElapseUSecRealtime")
+    state = HOME / ".local/state/homelab-auto-update"
+    deployed = {f.stem: f.read_text().strip()[:7] for f in state.glob("*.deployed")} if state.exists() else {}
+    return {"log": out, "dativus_timer": timer.get("ActiveState", ""), "deployed": deployed,
+            "failed": any("실패" in l for l in out[-5:])}
+
+
 def repos() -> dict:
     out = {}
     for key, path in REPOS.items():
@@ -133,6 +150,7 @@ def main() -> None:
         "backup": backup(),
         "cron": cron_runs(),
         "night": night_log(),
+        "auto_update": auto_update(),
         "repos": repos(),
         "system": system(),
     }

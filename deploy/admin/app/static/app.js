@@ -248,6 +248,12 @@ function renderJobs(j) {
   cards.push(el('div', { class: 'job' },
     el('h3', {}, 'Dativus 밤 작업', el('span', { class: `pill ${!n.exists ? 'none' : n.ok ? 'ok' : 'down'}`, text: !n.exists ? '기록 없음' : n.ok ? '성공' : '확인 필요' })),
     logBlock('마지막 실행 로그', n.log) || el('div', { class: 'muted', text: '아직 실행 기록이 없어요.' })));
+  const au = j.auto_update || {};
+  cards.push(el('div', { class: 'job' },
+    el('h3', {}, '자동 반영', el('span', { class: `pill ${au.failed ? 'down' : 'ok'}`, text: au.failed ? '최근 실패' : '정상' })),
+    dl([['대상', '스펙 오디세이 · 라이프코치 (cron) · Dativus (타이머)'], ['Dativus 타이머', au.dativus_timer === 'active' ? '켜짐' : (au.dativus_timer || '설치 안 됨')],
+        ...Object.entries(au.deployed || {}).map(([k, v]) => [`${k} 반영`, v])]),
+    logBlock('반영 기록', au.log) || el('div', { class: 'muted', text: '아직 반영한 기록이 없어요.' })));
   cards.push(el('div', { class: 'job' }, el('h3', { text: '예약 작업 (cron)' }),
     el('table', { class: 'crons' }, el('tbody', {}, (j.cron || []).map(c => el('tr', {},
       el('td', { text: (c.registered ? '' : '✕ 미등록 · ') + c.name }),
