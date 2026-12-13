@@ -203,6 +203,36 @@ async function loadCharts() {
 
 // ── 프로젝트 ──
 const STATUS = { ok: ['ok', '✓ 정상'], degraded: ['degraded', '! 점검 필요'], down: ['down', '✕ 꺼짐'], absent: ['absent', '– 없음'] };
+let updates = {}, actionState = { items: [], allowed: {} };
+const ACTION_LABEL = { update: '업데이트', start: '켜기', stop: '끄기', restart: '재시작' };
+function pendingFor(key) { return actionState.items.find(a => a.project === key && (a.status === 'queued' || a.status === 'running')); }
+function projectActions(p) {
+  const allowed = actionState.allowed[p.key] || [];
+  if (!allowed.length) return null;
+  const u = updates[p.key];
+  const pend = pendingFor(p.key);
+  const box = el('div', { class: 'proj-actions' });
+  if (u) {
+    let line;
+    if (u.note) line = u.note;
+    else if (u.behind) line = `새 커밋 ${u.behind}개 (${u.current} → ${u.latest})`;
+    else line = `최신 (${u.current || '–'})`;
+    box.append(el('div', { class: `upd ${u.behind ? 'new' : ''}`, text: `${line} · ${u.mode}` }));
+    if (u.risky && u.risky.length) box.append(el('div', { class: 'upd warn', text: `⚠ DB·인프라 파일이 바뀜 (${u.risky.slice(0, 3).join(', ')}${u.risky.length > 3 ? ' …' : ''}) — 버튼으로는 반영하지 않아요. README대로 손으로.` }));
+  }
+  const row = el('div', { class: 'btns' });
+  if (pend) row.append(el('span', { class: 'pill degraded', text: `${ACTION_LABEL[pend.action]} ${pend.status === 'queued' ? '대기 중' : '진행 중'}…` }));
+  const running = p.containers.some(c => c.state === 'running');
+  for (const a of ['update', running ? 'stop' : 'start', 'restart']) {
+    if (!allowed.includes(a)) continue;
+    if (a === 'restart' && !running) continue;
+    const disabled = !!pend || (a === 'update' && (!u || !u.behind || !!u.note || !!(u.risky && u.risky.length)));
+    row.append(el('button', { type: 'button', class: a === 'stop' ? 'danger' : a === 'update' && u && u.behind ? 'primary' : '',
+      disabled: disabled ? '' : null, text: ACTION_LABEL[a], onclick: () => confirmAction(p, a) }));
+  }
+  box.append(row);
+  return box;
+}
 function renderProjects(projects) {
   $('#projects').replaceChildren(...projects.map(p => {
     const [cls, label] = STATUS[p.status] || STATUS.absent;
@@ -223,6 +253,8 @@ function renderProjects(projects) {
           el('td', { class: 'act' }, el('button', { type: 'button', text: '로그', 'aria-label': `${c.name} 로그`, onclick: () => openLogs(c.name) })));
       }))));
     }
+    const acts = projectActions(p);
+    if (acts) card.append(acts);
     if (p.repo) {
       card.append(el('div', { class: 'repo' }, '소스 ', el('code', { text: `${p.repo.branch} @ ${p.repo.commit}` }),
         ` · ${ago(parseTs(p.repo.date))} · ${p.repo.subject}${p.repo.dirty ? ' · 고친 파일 있음' : ''}`));
@@ -261,6 +293,75 @@ function renderJobs(j) {
   $('#jobs').replaceChildren(...cards);
 }
 
+// ── 버튼 확인 창 ──
+const CONFIRM_TEXT = {
+  update: '새 커밋을 받아 다시 빌드하고 띄워요. 확인(건강 검사)에 실패하면 이전 커밋으로 되돌려요.',
+  stop: '이 프로젝트의 컨테이너를 모두 멈춰요. 공개 주소는 오류 페이지가 돼요. 자동 반영도 꺼 둔 동안은 건너뛰어요.',
+  start: '멈춰 둔 컨테이너를 다시 켜요.',
+  restart: '컨테이너를 모두 다시 시작해요. 잠깐 접속이 끊겨요.',
+};
+function confirmAction(p, action) {
+  const dlg = $('#confirm');
+  const u = updates[p.key];
+  $('#confirm-title').textContent = `${p.name} — ${ACTION_LABEL[action]}`;
+  const body = [el('p', { text: CONFIRM_TEXT[action] })];
+  if (action === 'stop' && p.key === 'data-brain') body.push(el('p', { class: 'warn-text', text: '⚠ Dativus의 기록·밤 작업이 Brain을 써요. 끄면 Dativus 일부 기능이 멈춰요.' }));
+  if (action === 'stop' && p.key === 'dativus') body.push(el('p', { class: 'muted', text: 'Dativus 자동 반영 타이머는 꺼 둔 상태를 모르기 때문에, main에 새 커밋이 오면 다시 켜질 수 있어요.' }));
+  if (action === 'update' && u && u.commits && u.commits.length) {
+    body.push(el('p', { class: 'muted', text: `받을 커밋 (${u.behind}개${u.behind > u.commits.length ? `, 최근 ${u.commits.length}개만` : ''})` }),
+      el('ul', { class: 'commits' }, u.commits.map(c => el('li', {}, el('code', { text: c.h }), ` ${c.subject}`))));
+  }
+  $('#confirm-body').replaceChildren(...body);
+  $('#confirm-msg').textContent = '';
+  const ok = $('#confirm-ok');
+  ok.textContent = ACTION_LABEL[action];
+  ok.className = action === 'stop' ? 'danger' : 'primary';
+  ok.disabled = false;
+  ok.onclick = async () => {
+    ok.disabled = true;
+    try {
+      const r = await fetch('/api/actions', { method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Request': '1' }, body: JSON.stringify({ project: p.key, action }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.status);
+      dlg.close();
+      await loadActions();
+      loadAll();
+    } catch (e) { $('#confirm-msg').textContent = `요청하지 못했어요: ${e.message}`; ok.disabled = false; }
+  };
+  dlg.showModal();
+}
+
+// ── 버튼 작업 기록 ──
+const ASTATUS = { queued: ['degraded', '대기 중'], running: ['degraded', '진행 중'], done: ['ok', '완료'], failed: ['down', '실패'], rejected: ['down', '거부'] };
+function renderActions() {
+  const items = actionState.items;
+  const box = $('#actions');
+  if (!items.length) { box.replaceChildren(el('div', { class: 'muted', text: '아직 버튼으로 한 작업이 없어요.' })); return; }
+  box.replaceChildren(el('table', { class: 'crons acts' }, el('tbody', {}, items.slice(0, 10).map(a => {
+    const [cls, label] = ASTATUS[a.status] || ['none', a.status];
+    const name = (updates[a.project] && a.project) || a.project;
+    return el('tr', {},
+      el('td', {}, el('span', { class: `pill ${cls}`, text: label })),
+      el('td', { text: `${name} · ${ACTION_LABEL[a.action] || a.action}` }),
+      el('td', { text: clock(parseTs(a.at)) }),
+      el('td', {}, a.log && a.log.length ? el('button', { type: 'button', text: '기록', onclick: () => showText(`${name} ${ACTION_LABEL[a.action]} — ${label}`, a.log) }) : ''));
+  }))));
+}
+let actionTimer = null;
+async function loadActions() {
+  try { actionState = await api('/api/actions'); } catch { return; }
+  renderActions();
+  const active = actionState.items.some(a => a.status === 'queued' || a.status === 'running');
+  clearTimeout(actionTimer);
+  if (active) actionTimer = setTimeout(async () => { await loadActions(); if (!actionState.items.some(a => a.status === 'queued' || a.status === 'running')) loadAll(); }, 5000);
+}
+function showText(title, lines) {
+  $('#logs-title').textContent = title;
+  $('#logs-body').textContent = lines.join('\n');
+  $('#logs').showModal();
+  $('#logs-body').scrollTop = $('#logs-body').scrollHeight;
+}
+
 // ── 로그 창 ──
 async function openLogs(name) {
   const dlg = $('#logs');
@@ -278,8 +379,11 @@ async function openLogs(name) {
 async function loadAll() {
   $('#updated').textContent = '갱신 중…';
   try {
-    const [ov, jobs] = await Promise.all([api('/api/overview'), api('/api/jobs')]);
+    const [ov, jobs, acts] = await Promise.all([api('/api/overview'), api('/api/jobs'), api('/api/actions').catch(() => actionState)]);
     lastHost = ov.host;
+    updates = jobs.updates || {};
+    actionState = acts;
+    renderActions();
     renderHost(ov.host, jobs);
     renderProjects(ov.projects);
     renderJobs(jobs);
@@ -293,11 +397,12 @@ document.addEventListener('DOMContentLoaded', () => {
   api('/api/me').then(d => { $('#me').textContent = d.email; }).catch(() => {});
   $('#refresh').addEventListener('click', loadAll);
   $('#logs-close').addEventListener('click', () => $('#logs').close());
+  $('#confirm-cancel').addEventListener('click', () => $('#confirm').close());
   document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
     range = b.dataset.range;
     document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     loadCharts();
   }));
-  loadAll();
-  setInterval(() => { if (!document.hidden && !$('#logs').open) loadAll(); }, 30000);
+  loadAll().then(loadActions);
+  setInterval(() => { if (!document.hidden && !$('#logs').open && !$('#confirm').open) loadAll(); }, 30000);
 });

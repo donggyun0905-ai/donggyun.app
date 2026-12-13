@@ -48,11 +48,26 @@
     <div id="projects" class="projects"></div>
   </section>
 
+  <section aria-labelledby="h-actions">
+    <h2 id="h-actions">버튼 작업</h2>
+    <div id="actions" class="job"></div>
+  </section>
+
   <section aria-labelledby="h-jobs">
     <h2 id="h-jobs">작업 기록</h2>
     <div id="jobs" class="jobs"></div>
   </section>
 </main>
+
+<dialog id="confirm" class="small" aria-labelledby="confirm-title">
+  <div class="dlg-head"><strong id="confirm-title"></strong></div>
+  <div class="dlg-body" id="confirm-body"></div>
+  <div class="dlg-foot">
+    <span id="confirm-msg" class="warn-text" role="alert"></span>
+    <button type="button" id="confirm-cancel">취소</button>
+    <button type="button" id="confirm-ok" class="primary">확인</button>
+  </div>
+</dialog>
 
 <dialog id="logs">
   <div class="dlg-head">

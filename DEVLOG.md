@@ -46,7 +46,7 @@
 6. 데스크톱(브라우저로 쓰는 Ubuntu): 쓸 때만 켜는 방식, 상한 2.5GB — 프로젝트 배포 뒤 실제 메모리 보고
 7. 포트폴리오: 제자리 상세 페이지, 사이트 `백업` 카드 갱신
 8. Dativus (사용자): 브라우저로 가입·로그인·대화 확인 · `/etc/homelab/backup.env`에 Dativus DB·`.env` 추가 후 `sudo homelab-backup`으로 확인
-9. 관리 화면 2차: 제자리 업데이트 버튼(새 커밋 감지), 켜기/끄기, 그다음 OS 연결·사이트 "서버" 탭
+9. 관리 화면 3차: OS 연결(브라우저 터미널·데스크톱), 사이트 "서버" 탭
 10. 자동 반영: 스펙 오디세이 ✅(dg cron `infra/auto-update`) · Dativus는 사용자가 `sudo`로 타이머 설치 필요 · 라이프코치는 `fix/per-device-auth` main 병합 뒤 서버를 main으로 · WMS는 담당 세션에 묻기
 11. 스펙 오디세이 `GROQ_API_KEY` (AI 기능 꺼져 있음) · ufw, cloudflared 지표 포트 등 (선택)
 
@@ -95,6 +95,16 @@
   - Dativus main(`7a13108`)을 받아 frontend를 다시 띄움
   - `infra/auto-update/auto-update.sh` (dg cron 2-59/5): 스펙 오디세이(커밋 번호로 빌드, 첫 반영 `86410c9`)·라이프코치(main일 때만). Dativus 타이머와 같은 잠금
   - 관리 화면: Cloudflare Access 앱(본인 이메일 정책) + 터널 `admin.donggyun.app` 연결, 사용자 로그인 확인
+- 관리 화면 2차
+  - 업데이트·켜기·끄기·재시작 버튼. 앱은 요청 파일만 남기고, `runner.py`(dg cron 1분)가 정해 둔 동작만 실행한다
+  - 새 커밋 감지는 collect.py가 10분마다 한다
+  - 제자리는 버튼으로만 반영한다 (DB·인프라 변경 커밋은 거부)
+  - 반영 함수는 `infra/auto-update/lib.sh`로 모았다. 꺼 둔 프로젝트는 자동 반영이 건너뛴다
+  - 시험
+    - 사이트 끄기 요청은 rejected
+    - Brain 켜기(이미 켜짐)는 done
+    - 제자리 업데이트(새 커밋 0)는 "이미 최신"
+    - API 테스트 30개 통과
 
 ### 2026-12-13 · 서버 세션 (Dativus 축소판 배포)
 

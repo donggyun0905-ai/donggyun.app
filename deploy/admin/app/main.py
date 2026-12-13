@@ -12,12 +12,14 @@ import asyncio
 import json
 import os
 import pathlib
+import re
+import secrets
 import time
 from typing import Any, Callable
 
 import httpx
 import jwt
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -30,6 +32,17 @@ EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",
 PROM = os.environ.get("PROMETHEUS_URL", "http://127.0.0.1:9090")
 DOCKER = os.environ.get("DOCKER_PROXY_URL", "http://127.0.0.1:2391")
 HOST_JSON = pathlib.Path(os.environ.get("HOST_STATUS_FILE", "/state/host.json"))
+ACT_DIR = pathlib.Path(os.environ.get("ACTIONS_DIR", "/actions"))
+ORIGIN = os.environ.get("ADMIN_ORIGIN", "https://admin.donggyun.app")
+# 버튼으로 할 수 있는 일 — 서버 쪽 실행기(runner.py)의 표와 같아야 한다. 실행기가 다시 검사한다
+POWER = {"start", "stop", "restart"}
+ACTIONS: dict[str, set[str]] = {
+    "jejari": {"update"} | POWER,
+    "spec-odyssey": {"update"} | POWER,
+    "life-coach": {"update"} | POWER,
+    "dativus": {"update"} | POWER,
+    "data-brain": POWER,
+}
 STATIC = pathlib.Path(__file__).parent / "static"
 
 # compose 프로젝트 → 화면에 보일 이름·공개 주소·응답 확인 주소 (비밀 아님)
@@ -299,6 +312,67 @@ async def logs(name: str, lines: int = 200):
                              params={"stdout": "1", "stderr": "1", "tail": str(lines), "timestamps": "1"}, timeout=10)
         r.raise_for_status()
     return {"name": name, "lines": [mask(l)[:2000] for l in _demux(r.content)]}
+
+
+# ── 버튼 (요청 파일만 남긴다. 실행은 서버의 runner.py) ───────────────────
+def _same_origin(request: Request) -> None:
+    """CSRF 막기: 우리 화면의 fetch만 통과 (사용자 지정 머리말 + Origin 일치 + JSON)"""
+    if request.headers.get("x-admin-request") != "1":
+        raise HTTPException(403, "잘못된 요청")
+    origin = request.headers.get("origin")
+    if origin and origin != ORIGIN:
+        raise HTTPException(403, "다른 사이트에서 온 요청")
+    if not request.headers.get("content-type", "").startswith("application/json"):
+        raise HTTPException(415, "JSON만 받습니다")
+
+
+def _read_actions() -> list[dict]:
+    out = []
+    if not ACT_DIR.exists():
+        return out
+    for p in ACT_DIR.glob("*.json"):
+        if not re.fullmatch(r"[0-9a-f]{16}", p.stem):
+            continue
+        try:
+            d = json.loads(p.read_text())
+            d["_mtime"] = p.stat().st_mtime
+            out.append(d)
+        except (OSError, ValueError):
+            continue
+    return sorted(out, key=lambda d: d["_mtime"], reverse=True)
+
+
+@app.get("/api/actions")
+async def list_actions():
+    items = _read_actions()[:20]
+    for d in items:
+        log = ACT_DIR / f"{d.get('id', '')}.log"
+        try:
+            d["log"] = [mask(l)[:2000] for l in log.read_text(errors="replace").splitlines()[-200:]]
+        except OSError:
+            d["log"] = []
+        d.pop("_mtime", None)
+    return {"items": items, "allowed": {k: sorted(v) for k, v in ACTIONS.items()}}
+
+
+@app.post("/api/actions")
+async def create_action(request: Request, body: dict = Body(...)):
+    _same_origin(request)
+    project, action = body.get("project"), body.get("action")
+    if not isinstance(project, str) or not isinstance(action, str) or action not in ACTIONS.get(project, set()):
+        raise HTTPException(400, "허용되지 않은 동작입니다")
+    pending = [d for d in _read_actions() if d.get("status") in ("queued", "running")]
+    if any(d.get("project") == project for d in pending):
+        raise HTTPException(409, "이 프로젝트에 진행 중인 작업이 있어요")
+    if len(pending) >= 5:
+        raise HTTPException(429, "대기 중인 작업이 너무 많아요")
+    aid = secrets.token_hex(8)
+    req = {"id": aid, "project": project, "action": action, "status": "queued",
+           "by": request.state.email, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+    tmp = ACT_DIR / f"{aid}.tmp"
+    tmp.write_text(json.dumps(req, ensure_ascii=False))
+    tmp.replace(ACT_DIR / f"{aid}.json")
+    return req
 
 
 @app.get("/")

@@ -17,6 +17,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import time
 sys.dont_write_bytecode = True   # 저장소 안에 __pycache__를 만들지 않는다
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "app"))
@@ -130,6 +131,63 @@ def repos() -> dict:
     return out
 
 
+# 업데이트 감지: 프로젝트별 따라가는 브랜치와 서버에 올라간 커밋을 비교 (fetch는 10분에 한 번)
+TRACK = {   # 이름 → (소스 폴더 또는 None, 원격 주소, 브랜치, 손으로 해야 하는 경로)
+    "jejari": ("/home/dg/hub/jejari", None, "main", "docs/erd db docker"),
+    "life-coach": ("/home/dg/hub/life-coach", None, "main", ""),
+    "dativus": ("/home/dg/hub/dativus", None, "main", ""),
+    "data-brain": ("/home/dg/hub/brain_data", None, "main", ""),
+    "spec-odyssey": (None, "https://github.com/donggyun0905-ai/donggyun0905-ai-project02.git", "main", ""),
+}
+AUTO = {"spec-odyssey": "자동 (5분마다)", "life-coach": "자동 (main일 때)", "dativus": "자동 (Dativus 타이머)",
+        "data-brain": "자동 (Dativus 타이머)", "jejari": "버튼으로만 (팀 저장소)"}
+
+
+def updates() -> dict:
+    stamp = OUT_DIR / "fetch.stamp"
+    fetch = not stamp.exists() or time.time() - stamp.stat().st_mtime > 600
+    prev = {}
+    try:
+        prev = json.loads((OUT_DIR / "host.json").read_text()).get("updates", {})
+    except (OSError, ValueError):
+        pass
+    out = {}
+    state = HOME / ".local/state/homelab-auto-update"
+    for name, (path, remote, branch, risky) in TRACK.items():
+        info = {"branch": branch, "mode": AUTO.get(name, "")}
+        if path:
+            if not pathlib.Path(path, ".git").exists():
+                continue
+            if fetch:
+                run("git", "-C", path, "fetch", "-q", "origin", branch, timeout=60)
+            cur = run("git", "-C", path, "rev-parse", "HEAD").strip()
+            new = run("git", "-C", path, "rev-parse", f"origin/{branch}").strip()
+            here = run("git", "-C", path, "rev-parse", "--abbrev-ref", "HEAD").strip()
+            log = run("git", "-C", path, "log", "--format=%h%x1f%cI%x1f%s", f"HEAD..origin/{branch}", "-n", "15").strip()
+            behind = run("git", "-C", path, "rev-list", "--count", f"HEAD..origin/{branch}").strip()
+            info.update(current=cur[:7], latest=new[:7], behind=int(behind or 0),
+                        commits=[dict(zip(("h", "date", "subject"), l.split("\x1f"))) for l in log.splitlines()])
+            for c in info["commits"]:
+                c["subject"] = mask(c.get("subject", ""))[:120]
+            if here not in (branch, "HEAD"):
+                info["note"] = f"지금 {here} 브랜치라 {branch} 새 커밋을 받지 않음"
+            if risky and info["behind"]:
+                changed = run("git", "-C", path, "diff", "--name-only", "HEAD", f"origin/{branch}", "--", *risky.split()).split()
+                info["risky"] = changed[:10]
+        else:
+            if fetch:
+                new = run("git", "ls-remote", remote, f"refs/heads/{branch}", timeout=30).split("\t")[0]
+            else:
+                new = (prev.get(name, {}).get("latest_full") or "")
+            dep = (state / f"{name}.deployed")
+            cur = dep.read_text().strip() if dep.exists() else ""
+            info.update(current=cur[:7], latest=new[:7], latest_full=new, behind=int(bool(new and cur and new != cur)), commits=[])
+        out[name] = info
+    if fetch:
+        stamp.touch()
+    return out
+
+
 def system() -> dict:
     updates = None
     p = pathlib.Path("/var/lib/update-notifier/updates-available")
@@ -152,6 +210,7 @@ def main() -> None:
         "night": night_log(),
         "auto_update": auto_update(),
         "repos": repos(),
+        "updates": updates(),
         "system": system(),
     }
     OUT_DIR.mkdir(parents=True, exist_ok=True)

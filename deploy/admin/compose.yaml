@@ -39,8 +39,13 @@ services:
       PROMETHEUS_URL: http://127.0.0.1:9090
       DOCKER_PROXY_URL: http://127.0.0.1:2391
       HOST_STATUS_FILE: /state/host.json
+      ACTIONS_DIR: /actions
+      ADMIN_ORIGIN: https://admin.donggyun.app
+    # dg와 같은 uid로 돌아 요청 폴더(700)에 쓸 수 있다. docker 그룹은 없다 (docker에 쓰는 건 서버의 runner.py)
+    user: "1000:1000"
     volumes:
       - /home/dg/.local/state/homelab-admin:/state:ro
+      - /home/dg/.local/state/homelab-admin/actions:/actions
     read_only: true
     tmpfs: [ /tmp ]
     cap_drop: [ ALL ]

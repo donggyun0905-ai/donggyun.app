@@ -114,3 +114,35 @@ def test_mask_keeps_versions():
 def test_mask_keeps_useful():
     line = "2026-12-13 03:30:01 덤프 시작: dativus / PostgreSQL dativus_db from 172.31.85.10 v1.2.3.4 127.0.0.1"
     assert mask(line) == line
+
+
+def post(c, body, tok, **headers):
+    h = {"Cf-Access-Jwt-Assertion": tok, "X-Admin-Request": "1", "Origin": "https://admin.donggyun.app"}
+    h.update(headers)
+    return c.post("/api/actions", json=body, headers={k: v for k, v in h.items() if v is not None})
+
+
+def test_actions_flow(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "ACT_DIR", tmp_path)
+    ok = {"project": "jejari", "action": "stop"}
+    assert post(client, ok, token(), **{"X-Admin-Request": None}).status_code == 403      # 머리말 없음
+    assert post(client, ok, token(), Origin="https://evil.example").status_code == 403   # 다른 사이트
+    assert post(client, ok, None).status_code == 403                                       # 로그인 없음
+    assert post(client, {"project": "hub", "action": "stop"}, token()).status_code == 400  # 사이트는 못 끔
+    assert post(client, {"project": "jejari", "action": "rm -rf"}, token()).status_code == 400
+    assert post(client, {"project": "data-brain", "action": "update"}, token()).status_code == 400
+    r = post(client, ok, token())
+    assert r.status_code == 200 and r.json()["status"] == "queued" and r.json()["by"] == EMAIL
+    files = list(tmp_path.glob("*.json"))
+    assert len(files) == 1 and len(files[0].stem) == 16
+    assert post(client, {"project": "jejari", "action": "start"}, token()).status_code == 409  # 진행 중 있음
+    lst = get(client, "/api/actions", token()).json()
+    assert lst["items"][0]["project"] == "jejari" and "hub" not in lst["allowed"]
+
+
+def test_actions_need_json(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "ACT_DIR", tmp_path)
+    r = client.post("/api/actions", content="project=jejari&action=stop",
+                    headers={"Cf-Access-Jwt-Assertion": token(), "X-Admin-Request": "1",
+                             "Content-Type": "application/x-www-form-urlencoded"})
+    assert r.status_code in (415, 422) and not list(tmp_path.glob("*.json"))

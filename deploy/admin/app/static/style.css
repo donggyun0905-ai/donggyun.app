@@ -138,3 +138,25 @@ dialog[open] { display: flex; flex-direction: column; }
 #logs-body { flex: 1; overflow: auto; margin: 0; padding: 12px 14px; background: var(--bg); }
 @media (max-width: 600px) { main { padding: 8px 14px 48px; } .top { padding: 10px 14px; } }
 @media (prefers-reduced-motion: no-preference) { .meter > i { transition: width .3s; } }
+
+/* 2차: 버튼 */
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { color: var(--critical-ink); border-color: color-mix(in srgb, var(--critical) 50%, transparent); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.proj-actions { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.proj-actions .upd { font-size: 12.5px; color: var(--muted); }
+.proj-actions .upd.new { color: var(--accent); font-weight: 600; }
+.proj-actions .upd.warn, .warn-text { color: var(--warning-ink); font-size: 12.5px; }
+.btns { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.btns button { font-size: 12.5px; padding: 2px 10px; white-space: nowrap; }
+dialog.small { width: min(560px, 94vw); height: fit-content; max-height: 80vh; }
+.dlg-body { padding: 12px 14px; overflow: auto; font-size: 14px; }
+.dlg-body p { margin: 0 0 8px; }
+.dlg-foot { display: flex; gap: 8px; justify-content: flex-end; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); }
+.dlg-foot #confirm-msg { margin-right: auto; }
+.commits { margin: 4px 0 0; padding-left: 18px; font-size: 13px; max-height: 240px; overflow: auto; }
+.commits code { font-size: 12px; color: var(--muted); }
+.acts td:first-child { width: 1%; padding-right: 10px; white-space: nowrap; }
+.acts td:nth-child(3) { white-space: nowrap; }
+.acts td:last-child { width: 1%; }
+#actions { max-width: 760px; }
