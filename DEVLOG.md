@@ -44,7 +44,7 @@
 5. 라이프코치 (사용자, 집에서): ① `sudo bash infra/backup/install.sh` 한 번 더 (restic 정리 수정 적용) ② Life-Coach `fix/per-device-auth` 검토 → main 합치기 ③ 안드로이드 앱 다시 빌드(서버 주소만, 토큰 칸 없어짐)·폰에서 전송 확인 ④ (선택) `GOOGLE_API_KEY`로 알약 분석
 6. 데스크톱(브라우저로 쓰는 Ubuntu): 쓸 때만 켜는 방식, 상한 2.5GB — 프로젝트 배포 뒤 실제 메모리 보고
 7. 포트폴리오: 제자리 상세 페이지, 사이트 `백업` 카드 갱신
-8. Dativus: 브라우저로 가입·로그인·대화 확인(사용자). 그 뒤 밤 작업 cron(안내서 11장)·Dativus DB 백업
+8. Dativus (사용자): 브라우저로 가입·로그인·대화 확인 · `/etc/homelab/backup.env`에 Dativus DB·`.env` 추가 후 `sudo homelab-backup`으로 확인
 9. 스펙 오디세이 `GROQ_API_KEY` (AI 기능 꺼져 있음) · ufw, cloudflared 지표 포트 등 (선택)
 
 ### 프로젝트 배치 (2026-12-12 결정)
@@ -82,7 +82,9 @@
 **남은 일**
 - ~~터널 경로·`GROQ_API_KEY`~~ ✅ 공개 주소 `/`·`/ai/` 200, http→https 301 확인
 - 사용자: 브라우저로 가입·로그인·대화 확인
-- 밤 작업 cron(안내서 11장), Dativus DB를 백업에 추가 (`POSTGRES_TARGETS`, DB `dativus_db`)
+- ~~밤 작업~~ ✅ `deploy/dativus/night.sh` (Flink 단계 뺌, make·venv 없이), dg crontab 04:20, 손으로 한 번 실행 통과
+- Dativus DB 백업: 예시·문서 반영. 사용자가 `/etc/homelab/backup.env`의 `POSTGRES_TARGETS`에 `dativus:dativus_db` 추가 필요
+- Neo4j·Chroma·ClickHouse 볼륨 백업은 방법 미정
 
 ### 2026-12-13 · 서버 세션 (Dativus 안내서 검토)
 

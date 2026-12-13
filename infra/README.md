@@ -44,6 +44,8 @@ less ~/inspect.txt          # 공유하기 전에 꼭 한 번 훑어보기
 | 제자리 Oracle (`JEJARI` 스키마) | ✅ `ORACLE_TARGETS` | 회원·예매. Data Pump(expdp), 일관된 스냅샷 |
 | 제자리 MongoDB (`jejari`) | ✅ `MONGO_TARGETS` | 행동 로그·위험 점수 |
 | 라이프코치 PostgreSQL (`lifecoach`) | ✅ `POSTGRES_TARGETS` | 기기 등록·건강 기록·복약. pg_dump |
+| Dativus PostgreSQL (`dativus_db`) | ✅ `POSTGRES_TARGETS` | 회원·대화 기록. pg_dump |
+| Dativus Neo4j·Chroma·ClickHouse | ❌ (아직) | 지식 그래프·벡터 기억·창 기록. Neo4j 커뮤니티판은 켠 채로 덤프가 안 돼 방법을 정해야 함 |
 | 라이프코치 알약 사진 | ❌ | 분석 결과는 DB에 있음. 사진은 다시 보여 주지 않음 |
 | WMS 데모 DB | ❌ | 공개 데모라 매일 04:00 시드 상태로 초기화됨 (시드는 Project01 저장소에 있음) |
 | 각 앱의 `.env` (선택) | ✅ `EXTRA_PATHS` | 서버를 새로 만들 때 필요. restic에서 암호화됨 |

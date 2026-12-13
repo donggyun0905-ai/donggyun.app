@@ -8,6 +8,7 @@ Dativus 안내서(`docs/deploy-server.md`, `docs/server-deploy` 브랜치)는 �
 |---|---|---|
 | `compose.dativus.yaml` | `/home/dg/hub/dativus/docker-compose.yml` | 메모리 상한, 포트 정리, Ollama 컨테이너, Brain 네트워크 연결 |
 | `Dockerfile.ai` | Dativus `Dativus_Ai/` | CPU용 torch로 fastapi 빌드 (CUDA 라이브러리를 받지 않음) |
+| `night.sh` | — | 밤 작업 (dg crontab 04:20) |
 | `brain-data.homelab.yaml` | `/home/dg/hub/brain_data/docker-compose.yml` | Kafka + ClickHouse만, ClickHouse 데이터 볼륨 |
 
 ## 구성
@@ -52,6 +53,19 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8086/       # 200
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8086/ai/    # 200
 docker stats --no-stream | grep -E 'dativus|data-brain'
 ```
+
+## 밤 작업
+
+- `night.sh`가 dg crontab에 등록돼 매일 04:20에 돈다. 로그는 `~/dativus-night.log`.
+- 하는 일: 기억 통합 → 하루 활동 요약.
+- 안내서의 `make memory-night`와 다른 점: Flink 단계를 건너뛰고, make·venv 없이 시스템 python3로 돌린다.
+- 확인: 마지막 줄에 `[activity-night] 요약 N개, 보냄 N, 실패 0`이 나오면 정상.
+
+## 백업
+
+- `homelab-backup`이 PostgreSQL `dativus_db`를 백업한다 (`/etc/homelab/backup.env`의 `POSTGRES_TARGETS`에 `dativus:dativus_db`).
+- 두 `.env`는 `EXTRA_PATHS`에 넣는다.
+- Neo4j·Chroma·ClickHouse 볼륨은 아직 백업하지 않는다.
 
 ## 메모리가 모자라면
 
