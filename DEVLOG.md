@@ -18,7 +18,7 @@
 
 | 세션 | 어디서 | 맡은 일 | 상태 |
 |---|---|---|---|
-| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `claude`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 공개 · 라이프코치 공개 · **Dativus 축소판 homelab에 띄움**(공개 주소 연결 대기) |
+| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `claude`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 공개 · 라이프코치 공개 · **Dativus 축소판 공개**(`dativus.donggyun.app`) |
 | WMS 담당 세션 | 클라우드 세션 (다른 계정) | `deploy/wms`, Project01 `web` 브랜치 | 웹 기능 보강(`f1885e3`) + 데모 데이터 보정 **서버 반영·확인 완료** (2026-12-12) → [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md) |
 | 클라우드 세션 (디자인·점검) | claude.ai 클라우드 | 사이트 디자인, 서버 점검·백업 스크립트 작성 | 오늘 작업 마침. 포트폴리오 작업 때 다시 씀 |
 
@@ -27,7 +27,7 @@
 - 사이트 `donggyun.app` · 스펙 오디세이 `spec.donggyun.app` · WMS 데모 `wms.donggyun.app` (`f1885e3`, 매일 04:00 데모 DB 초기화)
 - 제자리 `deploy/jejari` (2026-12-12): app·caddy·oracle·mongo·redis·kafka, `127.0.0.1:8084` → **`jejari.donggyun.app` 공개(2026-12-12)**. 실제 시간표(README ⑤) 남음 → [`deploy/jejari/README.md`](deploy/jejari/README.md)
 - 라이프코치 `deploy/life-coach` (2026-12-12): web(caddy)·api(FastAPI)·db(PostgreSQL), `127.0.0.1:8085`. 소스는 Life-Coach `fix/per-device-auth` 브랜치(아직 main 아님). **`lifecoach.donggyun.app` 공개(2026-12-12)**, 백업 적용됨 → [`deploy/life-coach/README.md`](deploy/life-coach/README.md)
-- Dativus 축소판 `deploy/dativus` (2026-12-13): 오라클 가입이 막혀 homelab에 줄여서 올림. frontend·spring·fastapi·db·neo4j·ollama(qwen2.5:3b) + Brain_Data kafka·clickhouse. `127.0.0.1:8086` → `dativus.donggyun.app` 터널 연결 대기. 소스 `/home/dg/hub/dativus`(`docs/server-deploy`)·`/home/dg/hub/brain_data` — 공개 저장소라 서버에서 push 안 함 → [`deploy/dativus/README.md`](deploy/dativus/README.md)
+- Dativus 축소판 `deploy/dativus` (2026-12-13): 오라클 가입이 막혀 homelab에 줄여서 올림. frontend·spring·fastapi·db·neo4j·ollama(qwen2.5:3b) + Brain_Data kafka·clickhouse. `127.0.0.1:8086` → **`dativus.donggyun.app` 공개(2026-12-13)**, Groq 키 넣음. 소스 `/home/dg/hub/dativus`(`docs/server-deploy`)·`/home/dg/hub/brain_data` — 공개 저장소라 서버에서 push 안 함 → [`deploy/dativus/README.md`](deploy/dativus/README.md)
 - Grafana · Prometheus · node_exporter (서버 안에서만)
 - 백업 `homelab-backup.timer` 매일 03:30 → 서버 안 7일 + Cloudflare R2 `homelab-backup` 버킷 (restic 암호화). 실패하면 디스코드 알림
 - tmux 세션 `claude` = Remote Control(서버 세션). 2026-12-12 확인: `ops`는 없음
@@ -44,7 +44,7 @@
 5. 라이프코치 (사용자, 집에서): ① `sudo bash infra/backup/install.sh` 한 번 더 (restic 정리 수정 적용) ② Life-Coach `fix/per-device-auth` 검토 → main 합치기 ③ 안드로이드 앱 다시 빌드(서버 주소만, 토큰 칸 없어짐)·폰에서 전송 확인 ④ (선택) `GOOGLE_API_KEY`로 알약 분석
 6. 데스크톱(브라우저로 쓰는 Ubuntu): 쓸 때만 켜는 방식, 상한 2.5GB — 프로젝트 배포 뒤 실제 메모리 보고
 7. 포트폴리오: 제자리 상세 페이지, 사이트 `백업` 카드 갱신
-8. Dativus (사용자): ① Cloudflare에 `dativus.donggyun.app` → `http://127.0.0.1:8086` 추가 ② `nano /home/dg/hub/dativus/.env`에 `GROQ_API_KEY` ③ 브라우저로 가입·로그인·대화 확인. 그 뒤 밤 작업 cron(안내서 11장)·Dativus DB 백업
+8. Dativus: 브라우저로 가입·로그인·대화 확인(사용자). 그 뒤 밤 작업 cron(안내서 11장)·Dativus DB 백업
 9. 스펙 오디세이 `GROQ_API_KEY` (AI 기능 꺼져 있음) · ufw, cloudflared 지표 포트 등 (선택)
 
 ### 프로젝트 배치 (2026-12-12 결정)
@@ -80,7 +80,8 @@
 - 메모리: fastapi가 3GB 상한에 부딪혀 스왑으로 밀림 → 3.5GB로 올림. 그 뒤 사용 가능 약 7GB, 스왑 2.7/4GB
 
 **남은 일**
-- 사용자: 터널 경로 추가, `GROQ_API_KEY` 넣기, 브라우저 확인
+- ~~터널 경로·`GROQ_API_KEY`~~ ✅ 공개 주소 `/`·`/ai/` 200, http→https 301 확인
+- 사용자: 브라우저로 가입·로그인·대화 확인
 - 밤 작업 cron(안내서 11장), Dativus DB를 백업에 추가 (`POSTGRES_TARGETS`, DB `dativus_db`)
 
 ### 2026-12-13 · 서버 세션 (Dativus 안내서 검토)
