@@ -87,7 +87,7 @@
   - ttyd는 공식 정적 바이너리 1.7.7(`~/.local/bin`, SHA256 확인). apt 패키지는 root `login` 서비스를 켜서 안 씀. TCP 포트 없음
   - 동시 2창, 30분 무입력이면 연결만 끊김. 열고 닫기 기록은 `docker logs admin-admin-1`
   - dg crontab `* * * * * term.sh` (꺼져 있으면 다시 켬). 테스트 34개 통과
-- 사이트: 제자리·Dativus 카드에 "데모 사이트 ↗" 버튼 — 브랜치 `feat/demo-links`, 사용자 확인 뒤 병합
+- 사이트: 제자리·Dativus 카드에 "데모 사이트 ↗" 버튼 — 사용자 확인 뒤 main 병합, 반영 확인
 
 ### 2026-12-13 · 서버 세션 (관리 화면 1차 · Dativus 자동 반영 준비)
 
