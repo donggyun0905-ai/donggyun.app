@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>homelab 관리</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark">DG</span> homelab 관리</div>
+  <div class="meta">
+    <span id="updated" class="muted">불러오는 중…</span>
+    <button id="refresh" type="button">새로고침</button>
+    <span id="me" class="muted"></span>
+  </div>
+</header>
+
+<main>
+  <section aria-labelledby="h-server">
+    <h2 id="h-server">서버</h2>
+    <div id="alerts" class="alerts"></div>
+    <div id="tiles" class="tiles"></div>
+  </section>
+
+  <section aria-labelledby="h-graphs">
+    <div class="row-head">
+      <h2 id="h-graphs">그래프</h2>
+      <div class="seg" role="group" aria-label="기간">
+        <button type="button" data-range="1h" aria-pressed="true">1시간</button>
+        <button type="button" data-range="6h" aria-pressed="false">6시간</button>
+        <button type="button" data-range="24h" aria-pressed="false">24시간</button>
+        <button type="button" data-range="7d" aria-pressed="false">7일</button>
+      </div>
+    </div>
+    <div class="charts">
+      <figure class="chart" data-metric="cpu"><figcaption>CPU 사용률</figcaption></figure>
+      <figure class="chart" data-metric="mem"><figcaption>메모리 사용</figcaption></figure>
+      <figure class="chart" data-metric="swap"><figcaption>스왑 사용</figcaption></figure>
+      <figure class="chart" data-metric="net"><figcaption>네트워크</figcaption></figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-projects">
+    <h2 id="h-projects">프로젝트</h2>
+    <div id="projects" class="projects"></div>
+  </section>
+
+  <section aria-labelledby="h-jobs">
+    <h2 id="h-jobs">작업 기록</h2>
+    <div id="jobs" class="jobs"></div>
+  </section>
+</main>
+
+<dialog id="logs">
+  <div class="dlg-head">
+    <strong id="logs-title">로그</strong>
+    <span class="muted">비밀값·주소는 가려서 보여 줍니다</span>
+    <button type="button" id="logs-close">닫기</button>
+  </div>
+  <pre id="logs-body"></pre>
+</dialog>
+</body>
+</html>

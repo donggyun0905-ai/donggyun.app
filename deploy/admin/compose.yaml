@@ -1,0 +1,46 @@
+# homelab 관리 화면 (1차: 읽기 전용)  —  admin.donggyun.app → 127.0.0.1:8087
+#   cd /home/dg/hub/src/deploy/admin && docker compose up -d --build
+# 앞에 Cloudflare Access가 있고, 앱도 Access JWT를 다시 검사한다 (README).
+name: admin
+services:
+  # docker API를 읽기(GET)만 허용하는 프록시. 1차에서는 컨테이너를 바꾸는 요청이 통하지 않는다
+  dockerproxy:
+    image: linuxserver/socket-proxy:3.4.9-r0-ls109
+    environment:
+      CONTAINERS: 1      # 목록·stats·logs
+      POST: 0            # 바꾸는 요청 전부 막음
+      ALLOW_START: 0
+      ALLOW_STOP: 0
+      ALLOW_RESTARTS: 0
+      EXEC: 0
+      IMAGES: 0
+      INFO: 0
+      NETWORKS: 0
+      VOLUMES: 0
+      LOG_LEVEL: warning
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "127.0.0.1:2391:2375"
+    read_only: true
+    tmpfs: [ /run ]
+    restart: unless-stopped
+    mem_limit: 64m
+
+  admin:
+    build: .
+    network_mode: host          # Prometheus(127.0.0.1:9090)·각 서비스 응답 확인 때문에
+    env_file: .env
+    environment:
+      PROMETHEUS_URL: http://127.0.0.1:9090
+      DOCKER_PROXY_URL: http://127.0.0.1:2391
+      HOST_STATUS_FILE: /state/host.json
+    volumes:
+      - /home/dg/.local/state/homelab-admin:/state:ro
+    read_only: true
+    tmpfs: [ /tmp ]
+    cap_drop: [ ALL ]
+    security_opt: [ "no-new-privileges:true" ]
+    depends_on: [ dockerproxy ]
+    restart: unless-stopped
+    mem_limit: 160m
