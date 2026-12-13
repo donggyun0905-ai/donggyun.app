@@ -17,6 +17,7 @@ import pathlib
 import re
 import subprocess
 import sys
+sys.dont_write_bytecode = True   # 저장소 안에 __pycache__를 만들지 않는다
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "app"))
 from masking import mask  # noqa: E402  (앱과 같은 가림 규칙)
