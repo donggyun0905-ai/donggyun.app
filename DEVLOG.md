@@ -18,7 +18,7 @@
 
 | 세션 | 어디서 | 맡은 일 | 상태 |
 |---|---|---|---|
-| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `claude`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 공개 · 라이프코치 공개 · **Dativus 축소판 공개**(`dativus.donggyun.app`) |
+| 서버 세션 | `homelab` · `/home/dg/hub/src` (Remote Control, tmux `claude`) | 서버 OS·보안·백업, 프로젝트 배포 | 백업 완료 · 제자리 공개 · 라이프코치 공개 · Dativus 축소판 공개 · **관리 화면 1차**(`deploy/admin`, Access 연결 대기) · Dativus 자동 반영 준비 |
 | WMS 담당 세션 | 클라우드 세션 (다른 계정) | `deploy/wms`, Project01 `web` 브랜치 | 웹 기능 보강(`f1885e3`) + 데모 데이터 보정 **서버 반영·확인 완료** (2026-12-12) → [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md) |
 | 클라우드 세션 (디자인·점검) | claude.ai 클라우드 | 사이트 디자인, 서버 점검·백업 스크립트 작성 | 오늘 작업 마침. 포트폴리오 작업 때 다시 씀 |
 
@@ -28,6 +28,7 @@
 - 제자리 `deploy/jejari` (2026-12-12): app·caddy·oracle·mongo·redis·kafka, `127.0.0.1:8084` → **`jejari.donggyun.app` 공개(2026-12-12)**. 실제 시간표(README ⑤) 남음 → [`deploy/jejari/README.md`](deploy/jejari/README.md)
 - 라이프코치 `deploy/life-coach` (2026-12-12): web(caddy)·api(FastAPI)·db(PostgreSQL), `127.0.0.1:8085`. 소스는 Life-Coach `fix/per-device-auth` 브랜치(아직 main 아님). **`lifecoach.donggyun.app` 공개(2026-12-12)**, 백업 적용됨 → [`deploy/life-coach/README.md`](deploy/life-coach/README.md)
 - Dativus 축소판 `deploy/dativus` (2026-12-13): 오라클 가입이 막혀 homelab에 줄여서 올림. frontend·spring·fastapi·db·neo4j·ollama(qwen2.5:3b) + Brain_Data kafka·clickhouse. `127.0.0.1:8086` → **`dativus.donggyun.app` 공개(2026-12-13)**, Groq 키 넣음. 소스 `/home/dg/hub/dativus`(`docs/server-deploy`)·`/home/dg/hub/brain_data` — 공개 저장소라 서버에서 push 안 함 → [`deploy/dativus/README.md`](deploy/dativus/README.md)
+- 관리 화면 `deploy/admin` (2026-12-13): `127.0.0.1:8087`, 읽기 전용(서버 지표·프로젝트·로그·작업 기록). 앱이 Cloudflare Access JWT를 검사 — Access 설정 전이라 지금은 모두 403. 수집기 dg crontab 2분마다 → [`deploy/admin/README.md`](deploy/admin/README.md)
 - Grafana · Prometheus · node_exporter (서버 안에서만)
 - 백업 `homelab-backup.timer` 매일 03:30 → 서버 안 7일 + Cloudflare R2 `homelab-backup` 버킷 (restic 암호화). 실패하면 디스코드 알림
 - tmux 세션 `claude` = Remote Control(서버 세션). 2026-12-12 확인: `ops`는 없음
@@ -45,7 +46,9 @@
 6. 데스크톱(브라우저로 쓰는 Ubuntu): 쓸 때만 켜는 방식, 상한 2.5GB — 프로젝트 배포 뒤 실제 메모리 보고
 7. 포트폴리오: 제자리 상세 페이지, 사이트 `백업` 카드 갱신
 8. Dativus (사용자): 브라우저로 가입·로그인·대화 확인 · `/etc/homelab/backup.env`에 Dativus DB·`.env` 추가 후 `sudo homelab-backup`으로 확인
-9. 스펙 오디세이 `GROQ_API_KEY` (AI 기능 꺼져 있음) · ufw, cloudflared 지표 포트 등 (선택)
+9. 관리 화면 (사용자): Cloudflare Access 앱 → `.env`에 팀 도메인·AUD → 그다음 터널 `admin.donggyun.app` → `http://127.0.0.1:8087`. 이후 2차(업데이트 버튼·켜기/끄기)
+10. Dativus 자동 반영 (사용자): `feat/auto-update`를 main에 병합 → 서버 세션이 한 번 받기 → `sudo`로 타이머 설치 (`/home/dg/hub/dativus/deploy/auto-update.env`는 준비됨)
+11. 스펙 오디세이 `GROQ_API_KEY` (AI 기능 꺼져 있음) · ufw, cloudflared 지표 포트 등 (선택)
 
 ### 프로젝트 배치 (2026-12-12 결정)
 
@@ -69,6 +72,25 @@
 ---
 
 ## 기록 (최신이 위)
+
+### 2026-12-13 · 서버 세션 (관리 화면 1차 · Dativus 자동 반영 준비)
+
+**한 일**
+- `deploy/admin`: FastAPI 관리 화면 (읽기 전용)
+  - 서버 지표 타일과 그래프 (Prometheus)
+  - 프로젝트별 상태·응답·컨테이너 메모리·로그 (로그는 가림)
+  - 백업·cron·밤 작업 기록
+- 보안
+  - 앱이 모든 요청에서 Cloudflare Access JWT를 검사하고, 설정이 비면 403
+  - docker는 GET만 허용하는 프록시를 거친다 (정지·exec·archive·export는 403)
+  - 테스트 28개 통과. 스크린샷으로 화면 확인
+- `deploy/admin/collect.py`: dg crontab 2분마다 → `~/.local/state/homelab-admin/host.json`
+- Dativus
+  - 캐릭터(Dati 데스크톱 앱)는 이미 main에 있음. 사용자가 0.2.0 설치 파일을 올려 `/download/`에서 받을 수 있음
+  - `feat/auto-update` 15장 검토
+    - `deploy/auto-update.env`를 만들었고, 띄우는 명령은 지금 배포 그대로 썼다
+    - 브랜치의 스크립트를 한 번 손으로 실행해 `5586b79 → 204abd6`이 반영됐다
+    - 타이머는 스크립트가 main에 들어온 뒤 설치한다
 
 ### 2026-12-13 · 서버 세션 (Dativus 축소판 배포)
 
