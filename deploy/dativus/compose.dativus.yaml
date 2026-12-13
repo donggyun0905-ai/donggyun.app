@@ -39,6 +39,7 @@ services:
     environment:
       ALLOWED_ORIGINS: https://${DOMAIN},http://localhost
       BRAIN_KAFKA_BOOTSTRAP: kafka:9092
+      BRAIN_CLICKHOUSE_URL: http://clickhouse:8123   # 작업 대시보드(PR #14). 비면 기능이 꺼진다 — Dativus deploy/docker-compose.server.yml과 같은 값
       MEMORY_CONSOLIDATION: sleep
       OLLAMA_BASE_URL: http://ollama:11434
     volumes:

@@ -73,6 +73,13 @@
 
 ## 기록 (최신이 위)
 
+### 2026-12-13 23:20 · 서버 세션 — Dativus PR #14(작업 대시보드) 반영 확인
+
+- 타이머가 `6ca6585`(PR #14)를 22:22에 반영했음(journal "완료 6ca6585")
+- 그런데 fastapi의 `BRAIN_CLICKHOUSE_URL`이 **빈 값** → 작업 대시보드가 꺼져 있었음. Dativus 서버용 덧씌우기(`deploy/docker-compose.server.yml`)엔 기본값이 있지만 homelab은 우리 `compose.dativus.yaml`을 써서 빠짐
+- `compose.dativus.yaml` fastapi에 `BRAIN_CLICKHOUSE_URL: http://clickhouse:8123` 추가 → 자동 반영 스크립트를 손으로 돌려 `bda61f9`(PR #15~17 포함)로 다시 띄움
+- 확인: 대시보드 켜짐, fastapi → ClickHouse `databrain.activity_segments` 읽기 성공, 8000·8086 200
+
 ### 2026-12-13 밤 · 서버 세션 — OS 업데이트 확인, 관리 화면 3차(브라우저 터미널)
 
 - 사용자가 `apt upgrade` 실행(docker 29.10.2, tailscale 1.106.5 등 19개). 재부팅 불필요, 컨테이너 28개·사이트 전부 정상 확인
