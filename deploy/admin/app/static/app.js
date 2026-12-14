@@ -72,13 +72,17 @@ function renderHost(h, jobs) {
   const diskUsed = h.disk_size != null && h.disk_avail != null ? h.disk_size - h.disk_avail : null;
   $('#tiles').replaceChildren(
     tile('CPU', h.cpu == null ? '–' : `${nf1.format(h.cpu)}%`, h.load1 == null ? null : `부하 ${nf1.format(h.load1)} · ${h.cpus ?? '?'}스레드`, h.cpu),
-    tile('메모리', gb(memUsed), `전체 ${gb(h.mem_total)} · 여유 ${gb(h.mem_avail)}`, pct(memUsed, h.mem_total)),
+    tile('메모리', gb(memUsed), `전체 ${gb(h.mem_total)} · 여유 ${gb(h.mem_avail)}${h.mem_avail_min7d != null ? ` · 7일 최저 여유 ${gb(h.mem_avail_min7d)}` : ''}`, pct(memUsed, h.mem_total)),
     tile('스왑', gb(swapUsed), `전체 ${gb(h.swap_total)}`, pct(swapUsed, h.swap_total)),
     tile('디스크 (/)', gb(diskUsed), `전체 ${gb(h.disk_size)} · 남음 ${gb(h.disk_avail)}`, pct(diskUsed, h.disk_size)),
     tile('가동 시간', dur(h.uptime), null, null),
   );
   const alerts = [];
   const sys = jobs.system || {};
+  // 여유 메모리(available): 2GB 아래면 주의, 1GB 아래면 위험 (2026-12-14 사용자와 정함)
+  if (h.mem_avail != null && h.mem_avail < 1e9) alerts.push(['crit', `⚠ 여유 메모리가 1GB 아래예요 (${gb(h.mem_avail)}). 곧 프로그램이 강제 종료될 수 있어요 — 깨어 있는 데모를 끄거나 Dativus 작업을 잠시 멈추세요.`]);
+  else if (h.mem_avail != null && h.mem_avail < 2e9) alerts.push(['', `! 여유 메모리가 2GB 아래예요 (${gb(h.mem_avail)}). 깨어 있는 데모(제자리 등)가 있으면 끄는 걸 검토하세요.`]);
+  else if (h.mem_avail_min7d != null && h.mem_avail_min7d < 2e9) alerts.push(['', `ⓘ 지난 7일 중 여유 메모리가 ${gb(h.mem_avail_min7d)}까지 내려간 적이 있어요. 자주 보이면 Dativus 이사를 검토할 때예요.`]);
   if (pct(swapUsed, h.swap_total) >= 85) alerts.push(['crit', '⚠ 스왑이 거의 찼어요. 메모리 많이 쓰는 프로젝트를 잠시 끄는 걸 검토하세요.']);
   if (pct(diskUsed, h.disk_size) >= 85) alerts.push(['crit', '⚠ 디스크가 85% 넘게 찼어요.']);
   if (sys.reboot_required) alerts.push(['', '↻ 재부팅이 필요한 업데이트가 있어요 (사람이 직접: sudo reboot).']);

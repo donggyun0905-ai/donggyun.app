@@ -79,6 +79,7 @@ INSTANT = {
     "cpu": SERIES["cpu"]["queries"]["CPU"],
     "mem_total": "node_memory_MemTotal_bytes",
     "mem_avail": "node_memory_MemAvailable_bytes",
+    "mem_avail_min7d": "min_over_time(node_memory_MemAvailable_bytes[7d])",   # Dativus 이사 시점 판단용
     "swap_total": "node_memory_SwapTotal_bytes",
     "swap_free": "node_memory_SwapFree_bytes",
     "disk_size": 'node_filesystem_size_bytes{mountpoint="/"}',

@@ -55,7 +55,9 @@
 사이트·데모는 사용자 본인만 씀 → 데모는 필요할 때만 켜고 메모리를 Dativus에. 자세히: [`deploy/wake/README.md`](deploy/wake/README.md)
 - **남은 메모리** (`free`의 available): 제자리 깨어 있음 **5.2GB** → 잠듦 **8.7GB** (**약 3.5GB 확보**). 스왑 1.8GB → 1.2GB
 - 24시간: Dativus · 라이프코치 · 사이트·관리 화면·모니터링 / 깨우기: 제자리 (다음 후보: 스펙 오디세이 약 0.6GB, WMS는 담당 세션에 묻기)
-- 다음 후보: zram(sudo), 관리 화면 "여유 2GB 이하" 경고, ollama 평소 끄기 → 최종적으로 Dativus 이사(RAM 교체형 장비)
+- 관리 화면 메모리 경고 ✅ (여유 2GB 아래 주의 · 1GB 아래 위험 · 7일 최저 여유 표시 — 2026-12-14 기준 7일 최저 4.5GB)
+- zram: 설정 준비 ✅ → **사용자가 `sudo bash infra/zram/install.sh` 실행**하면 켜짐
+- 다음 후보: 스펙 오디세이 깨우기, ollama 평소 끄기 → 최종적으로 Dativus 이사(RAM 교체형 장비)
 
 ### 프로젝트 배치 (2026-12-12 결정)
 
@@ -91,6 +93,9 @@
 - 메모리(available): 깨어 있음 5.2GB → 잠듦 8.7GB, 스왑 1.8 → 1.2GB
 - 겪은 일: ① runner.py를 저장하자마자(12:25) 사용 기록이 없어 "2시간 안 씀"으로 바로 끔 — 의도한 동작이 조금 일찍 된 것 ② caddy 실행 파일의 권한 표시 때문에 `cap_drop: ALL`만으론 실행 불가 → `NET_BIND_SERVICE` 추가 ③ 전환 중 제자리 몇 분 접속 안 됨
 - ⚠ 제자리 시간표 타이머(미설치)는 설치 때 잠든 상태를 고려해야 함 (`deploy/jejari/README.md`)
+- 사용자가 백업 설치 다시 실행 (12:4x) → 오늘 밤부터 잠든 제자리는 지난 덤프 유지
+- 관리 화면: 여유 메모리 경고(2GB 주의·1GB 위험) + 메모리 타일에 "7일 최저 여유" (Prometheus `min_over_time`)
+- zram 준비: `infra/zram/` (systemd-zram-generator, 최대 4GB zstd, 우선순위 100, swappiness 100) — 설치는 사용자
 
 ### 2026-12-13 23:20 · 서버 세션 — Dativus PR #14(작업 대시보드) 반영 확인
 

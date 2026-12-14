@@ -12,6 +12,12 @@
 | `runner.py` | dg crontab 1분마다(안에서 10초 간격). 버튼 요청 파일을 읽어 **정해 둔 동작만** 실행 |
 | `term.sh` | dg crontab 1분마다. ttyd(`~/.local/bin/ttyd`)가 꺼져 있으면 유닉스 소켓으로 다시 띄운다 |
 
+## 경고 (위쪽 띠)
+
+- 여유 메모리(`MemAvailable`) 2GB 아래 주의, 1GB 아래 위험. 지난 7일 최저가 2GB 아래면 안내 (Dativus 이사 시점 판단용)
+- 스왑 85%↑, 디스크 85%↑, 재부팅 필요, apt 업데이트 대기, 백업 실패, 수집기 멈춤
+- 화면을 열었을 때만 보인다 (디스코드로 보내지 않음)
+
 ## 버튼 (2차)
 
 - **앱은 docker에 쓰지 못한다.** 버튼을 누르면 `~/.local/state/homelab-admin/actions/<id>.json`에 요청만 남긴다. 앱은 dg uid로 돌고 docker 그룹이 없다.

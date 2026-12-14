@@ -180,3 +180,18 @@ sudo rm -rf /tmp/restore
 
 `METRICS_DIR`에 node_exporter textfile 수집기 폴더를 지정하면 `homelab_backup_last_success_timestamp_seconds` 지표가 생깁니다.
 Grafana 경보 조건 예: `time() - homelab_backup_last_success_timestamp_seconds > 26*3600`
+
+## 3. zram — `zram/`
+
+RAM 일부를 **압축 스왑**으로 쓴다 (2026-12-14 준비). RAM을 늘릴 수 없는 서버(온보드 14.5GB)라 메모리를 버는 가장 싼 방법.
+
+| 파일 | 설치 위치 | 내용 |
+|---|---|---|
+| `zram-generator.conf` | `/etc/systemd/zram-generator.conf` | `zram0` 최대 4GB(압축 전), zstd, 우선순위 100 → 디스크 스왑(`/swap.img`, -1)보다 먼저 쓰임 |
+| `99-zram.conf` | `/etc/sysctl.d/99-zram.conf` | `vm.swappiness=100`, `vm.page-cluster=0` (zram용 권장값) |
+
+```bash
+sudo bash infra/zram/install.sh     # systemd-zram-generator 설치 + 위 두 파일 + 바로 켜기. 컨테이너는 안 멈춤
+swapon --show; zramctl              # zram0(우선순위 100)과 /swap.img(-1)가 함께 보이면 정상
+```
+되돌리기는 `install.sh` 맨 위 주석. 관리 화면의 스왑 타일은 zram+디스크 스왑 합계로 보인다.
