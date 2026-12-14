@@ -202,7 +202,7 @@ async function loadCharts() {
 }
 
 // ── 프로젝트 ──
-const STATUS = { ok: ['ok', '✓ 정상'], degraded: ['degraded', '! 점검 필요'], down: ['down', '✕ 꺼짐'], absent: ['absent', '– 없음'] };
+const STATUS = { ok: ['ok', '✓ 정상'], degraded: ['degraded', '! 점검 필요'], down: ['down', '✕ 꺼짐'], absent: ['absent', '– 없음'], sleep: ['none', '☾ 잠듦 (깨우기 방식)'] };
 let updates = {}, actionState = { items: [], allowed: {} };
 const ACTION_LABEL = { update: '업데이트', start: '켜기', stop: '끄기', restart: '재시작' };
 function pendingFor(key) { return actionState.items.find(a => a.project === key && (a.status === 'queued' || a.status === 'running')); }

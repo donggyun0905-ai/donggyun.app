@@ -43,6 +43,9 @@ less ~/inspect.txt          # 공유하기 전에 꼭 한 번 훑어보기
 | 스펙 오디세이 DB (`spec_odyssey`, MySQL) | ✅ `DB_TARGETS` | 실제 가입자 데이터가 쌓임 |
 | 제자리 Oracle (`JEJARI` 스키마) | ✅ `ORACLE_TARGETS` | 회원·예매. Data Pump(expdp), 일관된 스냅샷 |
 | 제자리 MongoDB (`jejari`) | ✅ `MONGO_TARGETS` | 행동 로그·위험 점수 |
+
+> **잠든 프로젝트**(깨우기 방식, [`deploy/wake`](../deploy/wake/README.md)): 컨테이너가 하나도 안 돌면 덤프하지 않고 `latest/`의 지난 덤프를 그대로 둔다 (잠든 동안 DB는 안 바뀜). 지난 덤프가 없으면 실패로 알린다.
+
 | 라이프코치 PostgreSQL (`lifecoach`) | ✅ `POSTGRES_TARGETS` | 기기 등록·건강 기록·복약. pg_dump |
 | Dativus PostgreSQL (`dativus_db`) | ✅ `POSTGRES_TARGETS` | 회원·대화 기록. pg_dump |
 | Dativus Neo4j·Chroma·ClickHouse | ❌ (아직) | 지식 그래프·벡터 기억·창 기록. Neo4j 커뮤니티판은 켠 채로 덤프가 안 돼 방법을 정해야 함 |

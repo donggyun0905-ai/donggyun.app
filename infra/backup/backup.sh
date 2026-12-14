@@ -73,12 +73,34 @@ keep() { # $1=.part 없는 최종 경로  $2=latest 안 이름
   log "덤프 완료: $1 ($(du -h "$1" | cut -f1))"
 }
 
-rm -f "$LATEST_DIR"/*.gz
+# 잠든 프로젝트(깨우기 방식, 컨테이너는 있는데 하나도 안 돎): 덤프하지 않고 지난 덤프를 그대로 둔다.
+#   잠든 동안 DB는 바뀌지 않으므로 지난 덤프가 곧 최신이다. latest/에 남겨 두어야 restic 사본에서도 안 빠진다.
+asleep() { # $1=compose 프로젝트
+  local all running
+  all=$(docker ps -aq --filter "label=com.docker.compose.project=$1" | wc -l)
+  running=$(docker ps -q --filter "label=com.docker.compose.project=$1" | wc -l)
+  (( all > 0 && running == 0 ))
+}
+PREV_DIR=$LOCAL_DIR/latest.prev
+mkdir -p "$PREV_DIR"
+# 지난 실행이 중간에 실패했으면 그때 옮겨 둔 것부터 되돌린다
+find "$PREV_DIR" -maxdepth 1 -name '*.gz' -exec mv -n -t "$LATEST_DIR" {} +
+find "$LATEST_DIR" -maxdepth 1 -name '*.gz' -exec mv -t "$PREV_DIR" {} +
+keep_prev() { # $1=latest 안 이름
+  if [[ -f $PREV_DIR/$1 ]]; then
+    mv "$PREV_DIR/$1" "$LATEST_DIR/$1"
+    log "잠든 프로젝트라 덤프를 건너뛰고 지난 덤프를 유지: $1"
+  else
+    log "잠든 프로젝트인데 지난 덤프가 없습니다: $1 (한 번 깨운 뒤 sudo homelab-backup)"
+    false
+  fi
+}
 
 # MySQL — DB_TARGETS="compose프로젝트:DB이름 ..."  예) "spec-odyssey:spec_odyssey"  (서비스 이름 db)
 for target in $DB_TARGETS; do
   project=${target%%:*}
   db=${target#*:}
+  if asleep "$project"; then keep_prev "$project.sql.gz"; continue; fi
   cid=$(find_cid "$project" db)
 
   out=$DUMP_DIR/$project-$STAMP.sql.gz
@@ -104,6 +126,7 @@ done
 for target in $ORACLE_TARGETS; do
   project=${target%%:*}
   schema=${target#*:}
+  if asleep "$project"; then keep_prev "$project-oracle.dmp.gz"; continue; fi
   cid=$(find_cid "$project" oracle)
 
   out=$DUMP_DIR/$project-oracle-$STAMP.dmp.gz
@@ -126,6 +149,7 @@ done
 for target in $MONGO_TARGETS; do
   project=${target%%:*}
   db=${target#*:}
+  if asleep "$project"; then keep_prev "$project-mongo.archive.gz"; continue; fi
   cid=$(find_cid "$project" mongo)
 
   out=$DUMP_DIR/$project-mongo-$STAMP.archive.gz
@@ -146,6 +170,7 @@ done
 for target in $POSTGRES_TARGETS; do
   project=${target%%:*}
   db=${target#*:}
+  if asleep "$project"; then keep_prev "$project-postgres.sql.gz"; continue; fi
   cid=$(find_cid "$project" db)
 
   out=$DUMP_DIR/$project-postgres-$STAMP.sql.gz
@@ -160,6 +185,9 @@ for target in $POSTGRES_TARGETS; do
   fi
   keep "$out" "$project-postgres.sql.gz"
 done
+
+# 이번에 다시 만들지 않은 지난 덤프(대상에서 빠진 것)는 버린다
+rm -f "$PREV_DIR"/*.gz
 
 # 서버 안 보관 기간이 지난 덤프 정리
 find "$DUMP_DIR" -name '*.gz' -mtime +"$LOCAL_KEEP_DAYS" -print -delete | sed 's/^/정리: /'

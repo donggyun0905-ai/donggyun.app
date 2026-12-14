@@ -6,7 +6,8 @@
 #
 # 팀 서버(GCP)와 다른 점
 #   - 앱도 컨테이너로 (팀은 호스트 systemd + java). 서버에 JDK·Node를 깔지 않음
-#   - Caddy는 HTTPS 없이 내부 입구만: HTTPS는 Cloudflare가 끝내고, cloudflared → 127.0.0.1:8084 → caddy → app
+#   - Caddy는 HTTPS 없이 내부 입구만: HTTPS는 Cloudflare가 끝내고, cloudflared → 127.0.0.1:8084(깨우기 입구, deploy/wake)
+#     → 127.0.0.1:18084 → caddy → app.  평소엔 꺼 두고 주소를 열면 깨운다 (2026-12-14, 2시간 안 쓰면 끔)
 #   - 팀 compose의 Prometheus·Grafana·redis-exporter는 끔 (서버에 이미 있고, 포트 3000·9090이 겹침)
 #   - DB·Kafka 포트를 호스트에 열지 않음 (앱이 같은 Docker 네트워크에서 붙음)
 #   - 메모리 상한: 전체 약 6.3GB 안 (다른 데모와 같은 서버라서)
@@ -72,7 +73,7 @@ services:
   caddy:
     image: caddy:2.9.1-alpine
     restart: unless-stopped
-    ports: ["127.0.0.1:8084:80"]   # cloudflared(호스트 네트워크)만 여기로 들어옴
+    ports: ["127.0.0.1:18084:80"]  # 깨우기 입구(deploy/wake, 127.0.0.1:8084)만 여기로 들어옴
     volumes:
       - ${HOMELAB_JEJARI_DIR:-/home/dg/hub/src/deploy/jejari}/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

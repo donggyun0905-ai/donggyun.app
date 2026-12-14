@@ -1,6 +1,7 @@
 # 제자리 homelab 입구 (내부 전용, HTTPS 없음). 팀 deploy/Caddyfile에서 HTTPS·Grafana·매크로만 뺀 것
 #
-#   방문자 ─HTTPS─▶ Cloudflare ─Tunnel─▶ cloudflared(호스트) ─▶ 127.0.0.1:8084 ─▶ caddy:80 ─▶ app:8080
+#   방문자 ─HTTPS─▶ Cloudflare ─Tunnel─▶ cloudflared(호스트) ─▶ 127.0.0.1:8084 깨우기 입구(deploy/wake)
+#          ─▶ 127.0.0.1:18084 ─▶ caddy:80 ─▶ app:8080
 #
 # HTTPS는 Cloudflare가 끝냄 → 브라우저는 https라 리프레시 쿠키(Secure)가 정상 동작
 {

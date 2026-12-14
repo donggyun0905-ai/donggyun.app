@@ -54,11 +54,13 @@ PROJECTS: dict[str, dict[str, Any]] = {
     "hub":          {"name": "사이트", "url": "https://donggyun.app", "check": "http://127.0.0.1:8081/"},
     "spec-odyssey": {"name": "스펙 오디세이", "url": "https://spec.donggyun.app", "check": "http://127.0.0.1:8082/"},
     "wms":          {"name": "WMS 데모", "url": "https://wms.donggyun.app", "check": "http://127.0.0.1:8083/"},
-    "jejari":       {"name": "제자리", "url": "https://jejari.donggyun.app", "check": "http://127.0.0.1:8084/"},
+    "jejari":       {"name": "제자리", "url": "https://jejari.donggyun.app", "check": "http://127.0.0.1:18084/",
+                     "wake": True},   # 깨우기 방식 (deploy/wake): 8084는 입구, 제자리 caddy는 18084
     "life-coach":   {"name": "라이프코치", "url": "https://lifecoach.donggyun.app", "check": "http://127.0.0.1:8085/health"},
     "dativus":      {"name": "Dativus", "url": "https://dativus.donggyun.app", "check": "http://127.0.0.1:8086/"},
     "data-brain":   {"name": "Dativus Brain (Kafka·ClickHouse)", "check": "http://127.0.0.1:8123/ping"},
     "monitoring":   {"name": "모니터링 (Prometheus·Grafana)", "check": "http://127.0.0.1:9090/-/ready"},
+    "wake":         {"name": "깨우기 입구 (제자리 앞)", "check": "http://127.0.0.1:8084/__wake/status"},
     "tunnel":       {"name": "Cloudflare Tunnel"},
     "admin":        {"name": "관리 화면"},
 }
@@ -238,13 +240,16 @@ async def build_overview() -> dict:
         if not cs:
             status = "absent"
         elif running == 0:
-            status = "down"
+            status = "sleep" if meta.get("wake") else "down"
         elif bad or (chk and not chk["ok"]):
             status = "degraded"
         else:
             status = "ok"
+        if status == "sleep":
+            chk = None                  # 잠든 동안의 응답 실패는 정상
         projects.append({
             "key": key, "name": meta["name"], "url": meta.get("url"), "status": status, "check": chk,
+            "wake": bool(meta.get("wake")),
             "containers": sorted(cs, key=lambda c: c["service"] or c["name"]),
             "mem": sum(c["mem"] or 0 for c in cs),
             "deployed": max((c["created"] or 0 for c in cs), default=None),

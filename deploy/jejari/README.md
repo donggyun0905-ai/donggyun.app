@@ -4,8 +4,8 @@ KTX 예매 대기열·매크로 방어 팀 프로젝트 ([BrainSaver/Jejari](htt
 팀 GCP 서버가 프로그램 종료와 함께 내려가서, 이 서버에 **별도 데모**로 올립니다. 팀 서버와 데이터·키를 잇지 않습니다.
 
 ```
-방문자 ─HTTPS─▶ Cloudflare ─Tunnel─▶ cloudflared(호스트) ─▶ 127.0.0.1:8084
-                                                              └▶ caddy ─▶ app(Spring Boot, 힙 1GB)
+방문자 ─HTTPS─▶ Cloudflare ─Tunnel─▶ cloudflared(호스트) ─▶ 127.0.0.1:8084 깨우기 입구 (deploy/wake)
+                                                              └▶ 127.0.0.1:18084 caddy ─▶ app(Spring Boot, 힙 1GB)
                                                                            ├─ oracle (Oracle Free 23)
                                                                            ├─ mongo · redis
                                                                            └─ kafka (KRaft 1대)
@@ -19,12 +19,21 @@ KTX 예매 대기열·매크로 방어 팀 프로젝트 ([BrainSaver/Jejari](htt
 | `make-env.sh` | 이 서버용 `.env` 새로 만들기 (값 출력 안 함) |
 | `jejari-tago.{service,timer}` · `install.sh` | 실제 KTX 시간표 매일 04:30 갱신 (팀 `deploy/tago-refresh.sh`를 dg로 실행) |
 
+## 깨우기 방식 (2026-12-14~)
+
+메모리(약 3.5GB)를 Dativus에 주려고 **평소엔 꺼 둔다.** 자세한 구조는 [`deploy/wake/README.md`](../wake/README.md).
+- `jejari.donggyun.app`을 열면 "깨우는 중" 화면 → 약 1분 30초~3분 뒤 자동으로 넘어감
+- **2시간** 동안 쓰지 않으면 자동으로 끔 (`deploy/admin/runner.py`의 `WAKE`)
+- 관리 화면 카드에 "☾ 잠듦"으로 보임. 켜기·끄기 버튼은 그대로
+- 백업(03:30)은 잠들어 있으면 덤프를 건너뛰고 지난 덤프를 유지 (잠든 동안 DB가 안 바뀌므로)
+- ⚠ 시간표 타이머(⑤)를 설치할 때는 잠든 상태를 고려해야 함 — 설치 전에 깨운 뒤 돌리거나, 타이머가 먼저 켜도록 고칠 것
+
 ## 팀 서버와 다른 점
 
 | 팀 서버 (GCP) | 여기 | 이유 |
 |---|---|---|
 | 앱을 호스트 systemd + java로 | 앱도 컨테이너 | 서버에 JDK·Node를 깔지 않음 |
-| Caddy가 HTTPS(Let's Encrypt), 80·443 엶 | Caddy는 내부 http만, `127.0.0.1:8084` | HTTPS는 Cloudflare가 끝냄. 공유기 포트 안 엶 |
+| Caddy가 HTTPS(Let's Encrypt), 80·443 엶 | Caddy는 내부 http만, `127.0.0.1:18084` (앞에 깨우기 입구 8084) | HTTPS는 Cloudflare가 끝냄. 공유기 포트 안 엶 |
 | 자체 Prometheus·Grafana·Pushgateway | 안 띄움 | 서버에 이미 있음 (포트 3000·9090 겹침) |
 | DB·Kafka 포트 `127.0.0.1`에 엶 | 안 엶 | 앱이 같은 Docker 네트워크에서 붙음 |
 | 팀 공용 HMAC 키 | 새로 만듦 | 별도 데모. 팀 비밀값을 이 서버에 두지 않음 |
@@ -71,8 +80,8 @@ docker compose ps        # oracle·mongo·redis·kafka가 healthy, kafka-init이
 ```bash
 docker compose up -d --build app caddy
 docker compose logs -f app            # "Started ..." 나오면 Ctrl+C
-curl -s 127.0.0.1:8084/actuator/health   # {"status":"UP"...}
-curl -s -o /dev/null -w '%{http_code}\n' 127.0.0.1:8084/actuator/prometheus   # 404 (숨김 확인)
+curl -s 127.0.0.1:18084/actuator/health   # {"status":"UP"...}
+curl -s -o /dev/null -w '%{http_code}\n' 127.0.0.1:18084/actuator/prometheus   # 404 (숨김 확인)
 ```
 
 **⑤ 시간표 타이머 설치 + 첫 갱신** (sudo)
@@ -84,7 +93,7 @@ sudo journalctl -u jejari-tago -n 30 --no-pager   # "실제 시간표 반영 완
 
 **⑥ 공개** (Cloudflare 대시보드, 사람이)
 Zero Trust → Networks → Tunnels → 이 서버 터널 → Public Hostname 추가:
-`jejari.donggyun.app` → `HTTP` `localhost:8084`
+`jejari.donggyun.app` → `HTTP` `localhost:8084` (깨우기 입구. 바꿀 필요 없음)
 
 확인: 브라우저로 접속 → 회원가입·로그인 → 15분 넘게 로그인 유지(리프레시 쿠키) → 오늘 날짜로 열차 검색.
 

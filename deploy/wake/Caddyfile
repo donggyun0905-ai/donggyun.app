@@ -1,0 +1,68 @@
+# 깨우기 입구 (compose.yaml 설명 참고). HTTPS는 Cloudflare가 끝낸다
+{
+	auto_https off
+	admin off
+	persist_config off
+}
+
+http://:8084 {
+	bind 127.0.0.1
+
+	# 접근 기록 = runner.py의 입력 (깨우기 요청·마지막 사용 시각). 머리말·IP는 남기지 않는다
+	log {
+		output file /wake/jejari.access.log {
+			roll_size 2MiB
+			roll_keep 1
+		}
+		format filter {
+			wrap json
+			fields {
+				request>headers delete
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>tls delete
+				resp_headers delete
+			}
+		}
+	}
+
+	# 화면이 보내는 깨우기 요청 (JS 없는 봇은 보내지 않는다 → 봇이 와도 안 깨어남)
+	@wake {
+		method POST
+		path /__wake
+	}
+	handle @wake {
+		respond 202
+	}
+
+	# 지금 상태 (runner.py가 10초마다 쓰는 파일)
+	handle /__wake/status {
+		root * /wake
+		rewrite * /jejari.json
+		header Cache-Control no-store
+		file_server
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:18084 {
+			# 제자리 caddy는 떠 있는데 앱이 아직 준비 중이면 502를 준다 → 그때도 깨우는 화면으로
+			@notready status 502 503 504
+			handle_response @notready {
+				error 503
+			}
+		}
+	}
+
+	handle_errors 502 503 504 {
+		root * /srv
+		rewrite * /jejari.html
+		header Cache-Control no-store
+		header X-Wake sleeping
+		header Retry-After 10
+		# 502를 그대로 주면 Cloudflare가 자기 오류 화면으로 바꾼다 → 503으로 보낸다 (본문을 그대로 전달)
+		file_server {
+			status 503
+		}
+	}
+}
