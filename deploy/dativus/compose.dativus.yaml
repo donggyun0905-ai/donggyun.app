@@ -42,6 +42,11 @@ services:
       BRAIN_CLICKHOUSE_URL: http://clickhouse:8123   # 작업 대시보드(PR #14). 비면 기능이 꺼진다 — Dativus deploy/docker-compose.server.yml과 같은 값
       MEMORY_CONSOLIDATION: sleep
       OLLAMA_BASE_URL: http://ollama:11434
+      # Dati 목소리 (PR #23, 개인용). 목소리 컨테이너는 ~/hub/dati-voice-src에서 따로 띄우고 default 망에 dati-voice로 붙는다.
+      # 쓸 수 있는 계정 VOICE_ALLOWED_USERS는 ~/hub/dativus/.env. Dativus deploy/voice.server.yml과 같은 값
+      VOICE_URL: http://dati-voice:9880
+      VOICE_CACHE_DIR: /app/data/voice_cache
+      VOICE_MODEL_TAG: v1
     volumes:
       - fastapi_data:/app/data
     networks: [default, brain]
