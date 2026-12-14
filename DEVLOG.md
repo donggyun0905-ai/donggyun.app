@@ -82,6 +82,14 @@
 
 ## 기록 (최신이 위)
 
+### 2026-12-14 밤 · 서버 세션 — Dativus PR #23(서버 목소리 API) 시험 후 병합·반영
+
+- 시험(운영 컨테이너 안 건드림): PR 코드를 운영 fastapi 이미지로 따로 띄워 실제 `dati-voice`에 연결, 토큰 검사만 대체 → 11개 모두 통과
+  (허락된 계정만 켜짐·다른 계정 403, 감정 4종 실제 wav, 같은 글은 캐시 0.002초, 꺼짐 503, 못 닿음 502). 단위 테스트 6개 통과
+- 연결: `deploy/dativus/compose.dativus.yaml` fastapi에 `VOICE_URL=http://dati-voice:9880` 등 (`auto-update.env`는 안 고침 — 자동 반영 명령이 이 파일을 씀). `VOICE_ALLOWED_USERS`는 사용자가 `.env`에 넣어 둔 값
+- Dativus main `7ab2844`로 병합(배포 키) → 자동 반영 21:41 완료. 토큰 없이 부르면 401, Dativus 200. 목소리 파일·모델은 커밋 안 됨 확인
+- 남은 것: PC에서 Dati 0.2.4(PR #21)로 실제 재생 확인 (사용자)
+
 ### 2026-12-14 밤 · 서버 세션 — Brain_Data `feat/e1-prep` main 병합 + 홈랩 Kafka 볼륨 적용
 
 - 사용자 승인으로 Brain_Data main에 병합(`898f94e`, 테스트 114개 통과). E1은 병렬 2로 확정
