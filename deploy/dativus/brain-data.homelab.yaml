@@ -1,5 +1,6 @@
 # Brain_Data homelab 축소판 — Kafka + ClickHouse만 (Flink·controller·Prometheus·Grafana는 띄우지 않는다)
-# Kafka 데이터는 볼륨 없이 둔다 (7일 보관 버퍼. 토픽은 kafka-init이 다시 만든다)
+# Kafka 데이터는 Brain_Data 원본 compose의 볼륨(data-brain_kafka-data)에 둔다 (2026-12-14 Brain_Data main 898f94e부터).
+#   토픽은 kafka-init이 만든다. ClickHouse 쪽 데이터는 아래 clickhouse-data 볼륨
 #   Flink 없이도 창 기록(activity)과 밤 하루 요약은 동작 (안내서 6장, ADR-0025). 빠지는 건 대화 기억 실시간 작업뿐
 #
 #   cd /home/dg/hub/brain_data

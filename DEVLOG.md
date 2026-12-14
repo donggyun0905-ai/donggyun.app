@@ -82,6 +82,14 @@
 
 ## 기록 (최신이 위)
 
+### 2026-12-14 밤 · 서버 세션 — Brain_Data `feat/e1-prep` main 병합 + 홈랩 Kafka 볼륨 적용
+
+- 사용자 승인으로 Brain_Data main에 병합(`898f94e`, 테스트 114개 통과). E1은 병렬 2로 확정
+- Brain_Data는 자동 반영 대상이 아님(`auto-update.env`의 `BRAIN_DIR` 비어 있음) → `~/hub/brain_data`를 손으로 `pull --ff-only` 후
+  `docker compose -f docker-compose.yml -f …/brain-data.homelab.yaml --profile core up -d kafka kafka-init clickhouse`
+- Kafka만 새로 만들어짐 → 볼륨 `data-brain_kafka-data`, 빈 상태로 시작해 토픽 19개 다시 생성. ClickHouse는 그대로(창 기록 66행 유지), Kafka 엔진 소비자 다시 붙어 읽는 중. Dativus 200
+- 밤 작업(`night.sh`)은 ClickHouse만 읽어 영향 없음
+
 ### 2026-12-14 밤 · 서버 세션 — Brain_Data 전체 흐름 처리량 + E1 홈랩 확정 (ADR-0026)
 
 - 사용자 결정: E1은 EC2 대신 홈랩. 전체 흐름(제어기·ClickHouse 포함)도 측정
