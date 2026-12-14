@@ -82,6 +82,14 @@
 
 ## 기록 (최신이 위)
 
+### 2026-12-14 오후 · 서버 세션 — Dati 목소리 서버(dati-voice) 띄움
+
+- Dativus `feat/voice-server`(`8162575`)를 `~/hub/dati-voice-src`에 따로 clone. 사용자가 올린 `voice/`·`models/`(1.4GB)를 `~/hub/dativus/voice-server/`에서 그쪽으로 mv (`~/hub/dativus`는 그 외 안 건드림, 빈 `voice-server/` 폴더만 남음)
+- `DEPLOY-VOICE.md` 2~4장대로: `docker compose -p dati-voice -f docker-compose.voice.yml up -d --build` (빌드 7분, 이미지 6.0GB). `127.0.0.1:9880`, `dativus_default` 네트워크에 `dati-voice`. 바깥에 안 엶
+- 3장 속도 3회 (같은 문장, 소리 약 3.6초): curl total 6.24 / 6.51 / 5.82초 · 컨테이너 안 실제 첫 소리 3.10 / 2.98 / 1.99초 (전체 6.5~6.7초)
+- 메모리: 컨테이너 **3.83GB / 5GB** 상주 → 서버 여유 8.7GB → **5.4GB**, zram 0.6GB 사용 시작
+- Dativus 쪽 연결(`VOICE_URL` 등, 5장)은 아직 — Dativus 저장소 작업
+
 ### 2026-12-14 · 서버 세션 — 제자리 깨우기 방식 (메모리 약 3.5GB 확보)
 
 - **새 `deploy/wake`**: 127.0.0.1:8084에 늘 떠 있는 Caddy(12MB). 깨어 있으면 제자리(새 포트 18084)로 넘기고, 잠들어 있으면 "깨우는 중" 화면(503 — 502는 Cloudflare가 자기 화면으로 바꿔서)

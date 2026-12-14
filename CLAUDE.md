@@ -19,7 +19,7 @@
 | 서버에서 push | 이 저장소 전용 배포 키(쓰기). `origin`의 **push 주소만** `git@github-donggyun-app:…`(`~/.ssh/config` 별칭), pull은 https 그대로. 커밋 작성자는 저장소 설정 `Claude <noreply@anthropic.com>` |
 | 공개 | Cloudflare Tunnel (`tunnel-cloudflared-1` 컨테이너, 토큰 방식 → 공개 주소는 Cloudflare 대시보드에서 관리). 공유기 포트는 열지 않음. **Always Use HTTPS 켬**(http → 301 https, 2026-12-12) |
 | 관리 접속 | Tailscale (실행 중) · SSH 키 로그인만, root 로그인 금지 |
-| 서비스 (모두 `127.0.0.1`) | 8081 사이트(nginx로 추정) · 8082 스펙 오디세이 · 8083 WMS 데모 · 8084 깨우기 입구(`deploy/wake`) → 18084 제자리(caddy, 평소 잠듦) · 8085 라이프코치(caddy) · 8086 Dativus(nginx; 8000 fastapi·8123 ClickHouse·29092 Kafka도 서버 안) · 8087 관리 화면(`admin.donggyun.app`, Cloudflare Access; 브라우저 터미널은 포트 없이 ttyd 유닉스 소켓) · 2391 docker 읽기 프록시 · 3000 Grafana · 9090 Prometheus · 9100 node_exporter · 8080/26089 code-server (`dg`, 26089는 보조 프로세스) |
+| 서비스 (모두 `127.0.0.1`) | 8081 사이트(nginx로 추정) · 8082 스펙 오디세이 · 8083 WMS 데모 · 8084 깨우기 입구(`deploy/wake`) → 18084 제자리(caddy, 평소 잠듦) · 8085 라이프코치(caddy) · 8086 Dativus(nginx; 8000 fastapi·8123 ClickHouse·29092 Kafka도 서버 안) · 9880 Dati 목소리(`~/hub/dati-voice-src`, 안 엶) · 8087 관리 화면(`admin.donggyun.app`, Cloudflare Access; 브라우저 터미널은 포트 없이 ttyd 유닉스 소켓) · 2391 docker 읽기 프록시 · 3000 Grafana · 9090 Prometheus · 9100 node_exporter · 8080/26089 code-server (`dg`, 26089는 보조 프로세스) |
 | 외부에 열린 포트 | SSH 22 (집 네트워크·Tailscale에서만 닿음) · cloudflared 지표 `*:20241` |
 | 백업 | `homelab-backup.timer` 매일 03:30 · 스펙 오디세이(MySQL)·제자리(Oracle·MongoDB) DB + `.env` → 서버 안 7일 + R2(`homelab-backup` 버킷) 암호화 사본. 설정 `/etc/homelab/backup.env` (2026-12-12 설치·복구 시험 성공) |
 | 디스코드 알림 | 백업 실패(`backup.env`) · 서버 로그인/실패 · Grafana 경보. **로그인 알림·Grafana 쪽 설정 위치는 아직 문서에 없음** |
