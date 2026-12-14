@@ -82,6 +82,13 @@
 
 ## 기록 (최신이 위)
 
+### 2026-12-14 오후 · 서버 세션 — 목소리 서버 중국어 BERT 빼기 (메모리 약 1.6GiB 절약)
+
+- `~/hub/dati-voice-src` (`feat/voice-server` `01f9eac` 위): `dati_voice_server.py`가 BERT 모델을 올리지 않게 (`text_lang`이 늘 `ko`라 안 쓰임) → 다시 빌드
+- 메모리: 쉬는 중 3.97 → **2.34GiB**, 말한 뒤 3.83 → **2.99GiB**. 서버 여유 5.4 → 6.2GB
+- 감정 8개 모두 소리 남(3.3~3.9초), 첫 소리 2.5~3.8초. 평소 3회: 첫 소리 2.77·2.14·3.18초 / 전체 6.83·6.68·6.10초 (전과 같은 범위)
+- 서버에 Dativus push 권한이 없어 로컬 커밋 `42c2037`만 (안내서 경로도 `dati-voice-src`로 고침). 브랜치에 올리는 방법 사용자에게 물음
+
 ### 2026-12-14 오후 · 서버 세션 — Dati 목소리 서버(dati-voice) 띄움
 
 - Dativus `feat/voice-server`(`8162575`)를 `~/hub/dati-voice-src`에 따로 clone. 사용자가 올린 `voice/`·`models/`(1.4GB)를 `~/hub/dativus/voice-server/`에서 그쪽으로 mv (`~/hub/dativus`는 그 외 안 건드림, 빈 `voice-server/` 폴더만 남음)
