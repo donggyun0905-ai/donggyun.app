@@ -82,12 +82,20 @@
 
 ## 기록 (최신이 위)
 
+### 2026-12-14 저녁 · 서버 세션 — Brain_Data E1 준비 (브랜치 `feat/e1-prep`, main 병합 전)
+
+- 서버에 개발용 clone `~/hub/brain-data-src` (배포 키 `~/.ssh/brain_data_deploy`로 push). 자동 반영용 `~/hub/brain_data`는 그대로
+- **Kafka 볼륨** (`56493b2`): `KAFKA_LOG_DIRS=/var/lib/kafka/data` + `kafka-data` 볼륨. 버리는 프로젝트로 down/up 뒤 메시지 3건 남는 것 확인
+  - ⚠ main에 병합되면 홈랩 축소판 Kafka도 볼륨으로 바뀜 → 처음 한 번 빈 상태로 시작. `deploy/dativus/brain-data.homelab.yaml`의 "볼륨 없이" 주석도 그때 고칠 것
+- 처리 건수 로그(ADR-0019)·salt(ADR-0022)는 **이미 구현돼 있었음** → 그쪽 devlog 체크만 고침
+- **E1 Terraform** (`57f12be`): `infra/terraform/base`(결과 S3 버킷 + 월 예산 경보), `e1`(스팟 EC2 1대, 들어오는 포트 0개·SSM 접속, `max_hours` 뒤 자동 종료·삭제). fmt·validate 통과, **apply 안 함 — AWS 띄우기 전 사용자에게 물음**
+
 ### 2026-12-14 오후 · 서버 세션 — 목소리 서버 중국어 BERT 빼기 (메모리 약 1.6GiB 절약)
 
 - `~/hub/dati-voice-src` (`feat/voice-server` `01f9eac` 위): `dati_voice_server.py`가 BERT 모델을 올리지 않게 (`text_lang`이 늘 `ko`라 안 쓰임) → 다시 빌드
 - 메모리: 쉬는 중 3.97 → **2.34GiB**, 말한 뒤 3.83 → **2.99GiB**. 서버 여유 5.4 → 6.2GB
 - 감정 8개 모두 소리 남(3.3~3.9초), 첫 소리 2.5~3.8초. 평소 3회: 첫 소리 2.77·2.14·3.18초 / 전체 6.83·6.68·6.10초 (전과 같은 범위)
-- 서버에 Dativus push 권한이 없어 로컬 커밋 `42c2037`만 (안내서 경로도 `dati-voice-src`로 고침). 브랜치에 올리는 방법 사용자에게 물음
+- `42c2037` (안내서 경로도 `dati-voice-src`로 고침) — 배포 키(`~/.ssh/dativus_deploy`) 등록 뒤 `feat/voice-server`에 push. `.env`에 `VOICE_ALLOWED_USERS` 넣음(사용자). PR #23 병합은 PC에서 #21 재생 시험 뒤
 
 ### 2026-12-14 오후 · 서버 세션 — Dati 목소리 서버(dati-voice) 띄움
 
