@@ -14,6 +14,7 @@ sysctl -q --load /etc/sysctl.d/99-zram.conf
 
 systemctl daemon-reload
 systemctl restart systemd-zram-setup@zram0.service
+systemctl start dev-zram0.swap   # 스왑 켜기까지 기다린 뒤 아래에 보여 준다
 
 echo
 swapon --show

@@ -72,7 +72,7 @@
 - [ ] **cloudflared 지표 포트를 서버 안으로** — `*:20241` → `--metrics 127.0.0.1:20241`
 - [ ] **ufw 켜기 (선택)** — 들어오는 연결 기본 차단, Tailscale·집 네트워크 SSH만 허용. 잠김 방지 순서 지킬 것
 - [ ] 스펙 오디세이 `GROQ_API_KEY` (비어 있어 AI 기능 꺼짐 — 키는 서버 `.env`에만)
-- [ ] **zram 켜기** — `sudo bash infra/zram/install.sh` (설정은 준비됨, 2026-12-14)
+- [x] **zram 켜기** — 2026-12-14 완료 (`infra/zram/`, zram0 3.6GB zstd)
 - [ ] `systemd-networkd-wait-online` 실패 정리 (부팅 지연만 생김, 급하지 않음)
 - [ ] 사이트 "서버" 섹션의 `OS · 재구축` 카드 (백업 카드는 2026-12-13 갱신)
 
