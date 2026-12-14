@@ -82,6 +82,15 @@
 
 ## 기록 (최신이 위)
 
+### 2026-12-14 밤 · 서버 세션 — Brain_Data 홈랩 처리량 측정 (E1을 집 서버에서 할 수 있나)
+
+- 사용자: "서버를 샀는데 EC2를 또 빌리는 건 별로" → 홈랩에서 먼저 잼
+- 데이터: REES46 공식 배포본 2.9GB를 `~/hub/brain-data-src/data/`에 받아 Parquet 4.4GB로 (gitignore). 원본 압축 파일 2.9GB도 남아 있음 (지워도 됨)
+- 운영 중인 `data-brain`(Dativus용 kafka·clickhouse)과 겹치지 않게 프로젝트 `e1bench`·포트 39092/18081로 따로 띄웠다가 `down -v`로 지움. 측정 중 Dativus 계속 200
+- 결과 (Flink 메인 작업만, 3회 중앙값): 병렬 1 **1,749** · 병렬 2 **3,249** · 병렬 4 **5,034**건/초. PC는 1,234. 100배속 평균 2,600 → **병렬 2부터 넘음**
+- 목소리 서버(`dati-voice`)는 측정 동안만 껐다가 다시 켬 (health ok). 측정 중 여유 메모리 최저 약 5.4GB
+- Brain_Data `feat/e1-prep` `09c055c`
+
 ### 2026-12-14 저녁 · 서버 세션 — Brain_Data E1 준비 (브랜치 `feat/e1-prep`, main 병합 전)
 
 - 서버에 개발용 clone `~/hub/brain-data-src` (배포 키 `~/.ssh/brain_data_deploy`로 push). 자동 반영용 `~/hub/brain_data`는 그대로
