@@ -34,6 +34,11 @@
 - tmux 세션 `claude` = Remote Control(서버 세션). 2026-12-12 확인: `ops`는 없음
 - code-server (VS Code) `127.0.0.1:8080` (+26089 보조), `dg`로 실행
 
+### ⚠️ 지금 돌고 있는 실험 (2026-12-15 저녁~, 서버 세션)
+
+- **Brain_Data H1 '4초 바닥' 조사** — 시험용 스택 `e1bench`, 약 1시간 더. 그동안 **Dati 목소리 서버 꺼 둠**, 끝나면 다시 켬
+- 다른 세션은 `e1bench`·`e1run` 컨테이너를 건드리지 말 것. 운영 Brain_Data·Dativus는 그대로
+
 ### 남은 할 일 (우선순위)
 
 자세한 목록과 방법은 [`CLAUDE.md`](CLAUDE.md)의 "남은 할 일".
