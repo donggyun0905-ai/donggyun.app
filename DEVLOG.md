@@ -12,7 +12,7 @@
 
 ---
 
-## 현재 상황 (2026-12-13 기준)
+## 현재 상황 (2026-12-15 기준)
 
 ### 진행 중인 세션
 
@@ -33,6 +33,13 @@
 - 백업 `homelab-backup.timer` 매일 03:30 → 서버 안 7일 + Cloudflare R2 `homelab-backup` 버킷 (restic 암호화). 실패하면 디스코드 알림
 - tmux 세션 `claude` = Remote Control(서버 세션). 2026-12-12 확인: `ops`는 없음
 - code-server (VS Code) `127.0.0.1:8080` (+26089 보조), `dg`로 실행
+
+### ⚠️ 지금 돌고 있는 실험 (2026-12-15 13:50~, 서버 세션)
+
+- **Brain_Data E2(폭증 대응) 측정 중** — 시험용 스택 `e1bench`(Kafka 39092 · Flink 18081 · ClickHouse 18123)를 띄워 두었고, 제어기 켬 3회·끔 2회를 차례로 돌린다(한 번에 약 9분, **14:30쯤 끝날 예정**)
+- 그동안 **Dati 목소리 서버(`dati-voice`)를 꺼 두었다** (CPU를 실험에 쓰려고). 끝나면 서버 세션이 다시 켠다
+- 다른 세션은 `e1bench` 컨테이너·`e1run` 컨테이너를 건드리지 말 것. 운영 Brain_Data(`data-brain`)·Dativus는 그대로 돌고 있다
+- 결과 기록: Brain_Data 브랜치 `feat/e1-baseline`(main 미병합)
 
 ### 남은 할 일 (우선순위)
 
