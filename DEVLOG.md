@@ -47,7 +47,7 @@
 7. 포트폴리오: 제자리 상세 페이지, 사이트 `백업` 카드 갱신
 8. Dativus (사용자): 브라우저로 가입·로그인·대화 확인 · `/etc/homelab/backup.env`에 Dativus DB·`.env` 추가 후 `sudo homelab-backup`으로 확인
 9. ~~관리 화면 3차: 브라우저 터미널~~ ✅ 2026-12-13 · 데스크톱은 메모리 여유(약 5GB) 때문에 보류 · ~~사이트 링크~~ ✅
-10. 자동 반영: 스펙 오디세이 ✅(dg cron `infra/auto-update`) · Dativus 타이머 ✅ (2026-12-13 21:40 설치, 5분마다 정상) · 라이프코치 ✅ (PR #6 병합 후 서버를 main으로) · WMS는 담당 세션에 묻기
+10. 자동 반영: 스펙 오디세이 ✅(dg cron `infra/auto-update`) · Dativus 타이머 ✅ (2026-12-13 21:40 설치, 5분마다 정상) · **Brain_Data도 같은 타이머 ✅ (2026-12-15)** · 라이프코치 ✅ (PR #6 병합 후 서버를 main으로) · WMS는 담당 세션에 묻기
 11. 스펙 오디세이 `GROQ_API_KEY` (AI 기능 꺼져 있음) · ufw, cloudflared 지표 포트 등 (선택)
 
 ### 메모리 재배치 (2026-12-14) — 제자리 깨우기 방식 ✅
@@ -89,7 +89,8 @@
 - H2 실제 스택: 1분 오차 범위 적중률 90~96%, 통과 10%의 5분 오차 p95 **7.2%** — PC 계산과 같음. 기획서 기준 ③(3%) 갱신 요청이 실측으로 뒷받침됨
 - 실수: 처음 H2 도구가 ③을 카테고리별로 재서 숫자가 부풀었음 → 정의대로 고쳐 다시 잼
 - 기록: Brain_Data `feat/e1-baseline` (`88cd1b2`, main 미병합 — 사용자 확인 필요)
-- 사용자 결정 필요: 기획서 H2 ③을 "8% 이내"로 바꿀지 · H1 여유(바닥 비율 vs 제어기 반응) · main 병합
+- 사용자 결정(17:30): ① 기획서 H2 ③ 3% → **8%** 갱신(Claude Docs 기획서·Brain_Data 문서 `b32df85`) ② H1 여유는 추천 후 결정 ③ `feat/e1-baseline` → Brain_Data main 병합(`6f8c6c6`)
+- **Brain_Data 자동 반영 켬**: `~/hub/dativus/deploy/auto-update.env`에 `BRAIN_DIR=/home/dg/hub/brain_data`, `BRAIN_UP`(README의 kafka·kafka-init·clickhouse 명령과 같음), `BRAIN_HEALTH=http://127.0.0.1:8123/ping` (원본은 `.bak-20261215`). 기존 타이머가 5분마다 Brain_Data main도 받는다. 첫 반영 `6f8c6c6` 확인 — 컨테이너는 다시 만들어지지 않음, ClickHouse·Dativus 정상
 
 ### 2026-12-15 낮 · 서버 세션 — Brain_Data E1 폭증 날 · E2 폭증 대응
 

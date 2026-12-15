@@ -33,7 +33,7 @@
 | `site/` | 공개 사이트 (nginx가 이 폴더만 제공). `index.html` 한 파일 + `assets/` |
 | `deploy/spec-odyssey/` | 스펙 오디세이 데모 (Tomcat + MySQL, compose) |
 | `deploy/life-coach/` | 라이프코치 — 소스 `/home/dg/hub/life-coach`(별도 배포 키로 push, 별칭 `github-life-coach`). `.env`는 이 폴더(600). [`README`](deploy/life-coach/README.md) |
-| `deploy/dativus/` | Dativus 축소판 — 소스 `/home/dg/hub/dativus`·`/home/dg/hub/brain_data`(공개 저장소, 서버에서 push 안 함) 위에 겹치는 설정. [`README`](deploy/dativus/README.md) |
+| `deploy/dativus/` | Dativus 축소판 — 소스 `/home/dg/hub/dativus`·`/home/dg/hub/brain_data`(공개 저장소, 서버에서 push 안 함, 둘 다 main 자동 반영) 위에 겹치는 설정. [`README`](deploy/dativus/README.md) |
 | `deploy/admin/` | homelab 관리 화면 — Cloudflare Access 뒤, 앱도 JWT 검사. 그래프·버튼(2차)·브라우저 터미널(3차). [`README`](deploy/admin/README.md) |
 | `deploy/wake/` | 깨우기 입구 — 평소 꺼 둔 데모(제자리) 앞 Caddy. 열면 깨우고 2시간 안 쓰면 끔(runner.py). [`README`](deploy/wake/README.md) |
 | `deploy/jejari/` | 제자리 데모 — 팀 저장소(`/home/dg/hub/jejari`, 정한 커밋) 위에 덧붙이는 설정. `.env`도 그 폴더에. [`README`](deploy/jejari/README.md) |
