@@ -88,7 +88,7 @@
 - 원인: ClickHouse `system.metric_log`(컬럼 1,435개) 합치기가 1GB 상한에 막혀 끝없이 재시도(오류 로그 12시간마다 1GB) · Kafka 건강 확인이 5초마다 자바 실행
 - 고침: Brain_Data main `64b3a47`(작은 서버 설정·건강 확인 60초) → 자동 반영 13:09로 두 컨테이너 다시 만듦 → 감시 표 `TRUNCATE`(컨테이너 안 비밀번호 그대로 사용, 출력 안 함)
 - 결과: ClickHouse 약 7%, Kafka 약 2~9%, CPU 66°C, 서버 96% 쉼. 데이터 그대로(activity_segments 150행), Kafka 소비자 5개 다시 붙음, Dativus 200
-- 기록: Brain_Data `docs/devlog/2026-12-16.md` (`d23eaf9`). `feat/h1-floor`(묶음 250ms)는 아직 main 미병합
+- 기록: Brain_Data `docs/devlog/2026-12-16.md` (`d23eaf9`). 이어서 `feat/h1-floor`(묶음 250ms·처리 능력 2,800)도 main 병합(`7904efa`) — 자동 반영됐고 운영 Kafka·ClickHouse는 다시 만들어지지 않음(Flink 안 띄움)
 
 ### 2026-12-15 자정 · 서버 세션 — Brain_Data H1 통과 (묶음 250ms 적용)
 
