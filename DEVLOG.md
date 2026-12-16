@@ -82,6 +82,12 @@
 
 ## 기록 (최신이 위)
 
+### 2026-12-16 밤 · 서버 세션 — Dativus PR #21(Dati 0.2.4) 병합·반영
+
+- 사용자가 Windows PC에서 0.2.4를 빌드하고 목소리가 나오는 것을 확인한 뒤 병합을 요청함. main과 충돌 1곳(`ChatServiceTest`)은 브랜치 쪽을 살려 풀었음(null → "AI" 기본값 시험 유지). 합친 트리 시험: 데스크톱 37·프론트 2 통과, 서버 42/43(실패 1개는 DB가 있어야 도는 `ServerApplicationTests`, main에서도 같음) → Dativus main `b3dd3d9`
+- 자동 반영이 22:47·22:52·22:57에 "이미 도는 중"으로 건너뜀. 원인(추정): `dati-auto-update.timer`가 `OnUnitActiveSec=5min`이라 실행 시각이 밀려 :x2·:x7이 됐고, 같은 잠금을 `flock -n`으로 잡는 infra 자동 반영 cron(`2-59/5`)과 같은 초에 겹침. 그래서 같은 명령을 직접 한 번 돌림 → 22:58 `dativus: 완료 b3dd3d9`, spring·frontend 다시 만듦, 8086 응답 200
+- 남은 일: 겹침이 다시 생기지 않게 하려면 Dativus `deploy/auto-update.sh`의 `flock -n`을 짧게 기다리는 `flock -w`로 바꾸는 게 좋음(Dativus main 변경이라 사용자 확인 필요). 0.2.4 설치 파일 서버 올리기는 PC에서(서명 키는 PC에만)
+
 ### 2026-12-16 낮 · 서버 세션 — 서버 소음: Brain_Data 쉬는 동안 CPU 고침
 
 - 증상: 실험이 없는데 팬 소리. 운영 Brain_Data ClickHouse 0.7~1.5코어, Kafka 순간 2코어, CPU 79°C (12/13부터 계속)
