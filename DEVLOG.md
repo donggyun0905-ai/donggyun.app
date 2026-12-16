@@ -12,7 +12,7 @@
 
 ---
 
-## 현재 상황 (2026-12-15 기준)
+## 현재 상황 (2026-12-16 기준)
 
 ### 진행 중인 세션
 
@@ -81,6 +81,14 @@
 ---
 
 ## 기록 (최신이 위)
+
+### 2026-12-16 낮 · 서버 세션 — 서버 소음: Brain_Data 쉬는 동안 CPU 고침
+
+- 증상: 실험이 없는데 팬 소리. 운영 Brain_Data ClickHouse 0.7~1.5코어, Kafka 순간 2코어, CPU 79°C (12/13부터 계속)
+- 원인: ClickHouse `system.metric_log`(컬럼 1,435개) 합치기가 1GB 상한에 막혀 끝없이 재시도(오류 로그 12시간마다 1GB) · Kafka 건강 확인이 5초마다 자바 실행
+- 고침: Brain_Data main `64b3a47`(작은 서버 설정·건강 확인 60초) → 자동 반영 13:09로 두 컨테이너 다시 만듦 → 감시 표 `TRUNCATE`(컨테이너 안 비밀번호 그대로 사용, 출력 안 함)
+- 결과: ClickHouse 약 7%, Kafka 약 2~9%, CPU 66°C, 서버 96% 쉼. 데이터 그대로(activity_segments 150행), Kafka 소비자 5개 다시 붙음, Dativus 200
+- 기록: Brain_Data `docs/devlog/2026-12-16.md` (`d23eaf9`). `feat/h1-floor`(묶음 250ms)는 아직 main 미병합
 
 ### 2026-12-15 자정 · 서버 세션 — Brain_Data H1 통과 (묶음 250ms 적용)
 
