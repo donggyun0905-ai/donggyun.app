@@ -87,8 +87,9 @@
 - 목적: 방 접근 구멍(PR #27에서 막음, 서버 반영 확인)이 열려 있던 동안 발급된 토큰을 모두 끊기
 - `.env`는 Claude가 읽을 수 없게 막혀 있어 사용자가 서버에서 직접 바꿈: 백업 `.env.bak-20261217`(600) → 새 무작위 값 하나로 `JWT_SECRET`·`JWT_SECRET_KEY` 둘 다 교체 (값은 어디에도 안 남김)
 - Postgres `refresh_tokens` 2행 삭제 → 0
-- spring·fastapi만 새 `.env`로 다시 만듦(`--force-recreate --no-build --no-deps`, 이미지는 그대로 `b3dd3d9`). 두 컨테이너 키가 서로 같고 바뀐 것을 지문(해시)으로 확인. Spring `Started`, FastAPI `startup complete`, 8086 응답 200 → 모든 사용자는 다시 로그인해야 함
-- 남은 일: Dativus 자동 반영이 계속 "이미 도는 중"으로 건너뜀 → main의 커밋 약 20개(#25·#30~#35 등) 미반영
+- spring·fastapi만 새 `.env`로 다시 만듦(`--force-recreate --no-build --no-deps`, 이미지는 직전 16:45 자동 반영이 만든 `0027f53`). 두 컨테이너 키가 서로 같고 바뀐 것을 지문(해시)으로 확인. Spring `Started`, FastAPI `startup complete`, 8086 응답 200 → 모든 사용자는 다시 로그인해야 함
+- 자동 반영: 16:07~16:37엔 "이미 도는 중"으로 건너뛰었지만 16:42 실행이 잠금을 잡아 `b3dd3d9 → 0027f53` 반영 완료(16:45). 16:53 확인 때 잠금을 쥔 프로세스 없음(fuser·/proc/locks 비어 있음) — 16:07~16:37에 누가 쥐었는지는 흔적이 없어 못 찾음. 16:47 한 번은 timer가 :x2·:x7로 밀려 infra cron(`2-59/5`)과 같은 초에 겹친 것으로 보임
+- Spring 시작 때 `chat_sessions.session_type` DDL 문법 오류 1건(서버는 정상 기동) — 원인 미확인
 
 ### 2026-12-16 밤 · 서버 세션 — Dativus PR #21(Dati 0.2.4) 병합·반영
 
