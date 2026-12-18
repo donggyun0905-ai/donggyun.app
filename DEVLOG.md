@@ -82,6 +82,11 @@
 
 ## 기록 (최신이 위)
 
+### 2026-12-18 저녁 · 서버 세션 — Dativus `LOCAL_ONLY=on` (외부 AI 끄기)
+
+- 사용자가 서버에서 `.env`에 `LOCAL_ONLY=on` 한 줄을 넣음(Claude는 `.env` 접근이 막혀 있음) → `docker compose -p dativus … up -d`로 fastapi만 다시 만듦. 컨테이너 `LOCAL_ONLY=on` 확인, FastAPI `startup complete`, 8086 응답 200. 서버 Dativus 커밋 `862932c`(#49 LOCAL_ONLY 기능 포함)
+- 효과: AI가 Groq 등 외부 모델을 부르지 않고 서버 로컬 모델(qwen2.5:3b)만 씀 → 답이 느리거나 품질이 낮을 수 있음. 되돌리려면 `.env`에서 `on` → `off` 후 같은 명령
+
 ### 2026-12-17 오후 · 서버 세션 — Dativus 로그인 토큰 서명 키 교체
 
 - 목적: 방 접근 구멍(PR #27에서 막음, 서버 반영 확인)이 열려 있던 동안 발급된 토큰을 모두 끊기
