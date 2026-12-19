@@ -63,7 +63,7 @@ services:
       OLLAMA_MAX_LOADED_MODELS: "1"
     volumes:
       - ollama_data:/root/.ollama
-    mem_limit: 3500m
+    mem_limit: 4500m   # 평소 2.7GB, 질문이 몰리면 3.5GB를 넘어 한 번 꺼짐(2026-12-20) → 1GB 여유
 
   frontend:
     ports: !override

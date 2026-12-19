@@ -20,7 +20,7 @@ Dativus 안내서(`docs/deploy-server.md`, `docs/server-deploy` 브랜치)는 �
 | fastapi | 3500m | 2.2~2.9GB | bge-m3 임베딩 상주. 밤 작업용으로 `127.0.0.1:8000` |
 | db (PostgreSQL) | 256m | 30MB | |
 | neo4j | 1g | 550MB | |
-| ollama | 3500m | 모델을 올렸을 때 2.0GB | `qwen2.5:3b`, 5분 동안 안 쓰면 내림. 처음 답하는 데 약 11초 |
+| ollama | 4500m | 모델을 올렸을 때 2.0GB, 계속 쓰면 2.7GB (12-20, 3500m에서 한 번 메모리 부족으로 꺼짐) | `qwen2.5:3b`, 5분 동안 안 쓰면 내림. 처음 답하는 데 약 11초 |
 | Brain kafka | 900m | 400MB | `127.0.0.1:29092` |
 | Brain clickhouse | 1g | 440MB | `127.0.0.1:8123`, 볼륨 `data-brain_clickhouse-data` |
 
