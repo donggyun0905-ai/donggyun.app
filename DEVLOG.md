@@ -23,6 +23,14 @@
 | WMS 담당 세션 | 클라우드 세션 (다른 계정) | `deploy/wms`, Project01 `web` 브랜치 | 웹 기능 보강(`f1885e3`) + 데모 데이터 보정 **서버 반영·확인 완료** (2026-12-12) → [`deploy/wms/HANDOFF.md`](deploy/wms/HANDOFF.md) |
 | 클라우드 세션 (디자인·점검) | claude.ai 클라우드 | 사이트 디자인, 서버 점검·백업 스크립트 작성 | 오늘 작업 마침. 포트폴리오 작업 때 다시 씀 |
 
+### Dativus 로컬 LLM 개선 — 이어서 할 곳 (2026-12-20 기준)
+
+- 계획서 `docs/local-llm-plan-2026-12.md`(Dativus 저장소) 항목 **모두 끝·반영**(마지막 `aea342a`). 결과는 `docs/local-llm-baseline-2026-12-19.md`
+- 작업 폴더: 개발 클론 `/home/dg/hub/dati-voice-src`(브랜치에서 작업 → push), 배포 폴더 `/home/dg/hub/dativus`는 건드리지 않음(main에 병합하면 `dati-auto-update.timer`가 5분 안에 반영)
+- 규칙: **main 병합 = 자동 배포라 매번 사용자에게 묻는다.** 유료 API·외부 LLM 안 씀(개인 모드 `LOCAL_ONLY=on`, qwen2.5:3b). 운영 컨테이너에서 평가를 돌릴 땐 `/tmp/dv`에 복사해 돌리고 끝나면 지운다
+- 평가: `docker exec -w /tmp/dv dativus-fastapi-1 python -m evalset.run full --repeats 1 --stream` (63문항 약 20분). 테스트는 fastapi 이미지로 `pytest tests --ignore=tests/test_graphrag_e2e.py`(513개)
+- 다음 후보 (추천 순): ① 계획서의 "화면 문제"(캔버스+지식 그래프를 같이 열면 그래프 패널 오른쪽이 잘림 등, 스크린샷으로 확인) ② 코드 실행 확인을 별도 샌드박스 컨테이너로(서버 변경이라 승인 필요) ③ p-kor-01·m-neg-02 가끔 실패 지켜보기
+
 ### 서버에 지금 떠 있는 것
 
 - 사이트 `donggyun.app` · 스펙 오디세이 `spec.donggyun.app` · WMS 데모 `wms.donggyun.app` (`f1885e3`, 매일 04:00 데모 DB 초기화)
