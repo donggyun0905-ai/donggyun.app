@@ -26,12 +26,12 @@
 ### Dativus 로컬 LLM 개선 — 이어서 할 곳 (2026-12-24 확인)
 
 - 계획서 `docs/local-llm-plan-2026-12.md`(Dativus 저장소) 항목 **모두 끝·반영**(서버 세션 마지막 `aea342a`). 결과는 `docs/local-llm-baseline-2026-12-19.md`
-- 그 뒤 클라우드 세션이 PR #55~#64를 올려 병합·반영됨(12-21 `833609a`): 비교 근거 다듬기, 기술 질문 웹 근거, 속도. **#55: 코드 실행 확인에 빠져나갈 길이 있어(`re.enum.sys.modules['os']`) 기본 꺼짐(`CODE_CHECK=off`, 운영도 off)** — 다시 켜려면 네트워크·비밀 없는 따로 된 샌드박스 컨테이너가 먼저
+- 그 뒤 클라우드 세션이 PR #55~#64를 올려 병합·반영됨(12-21 `833609a`): 비교 근거 다듬기, 기술 질문 웹 근거, 속도. #55: 코드 실행 확인에 빠져나갈 길이 있어(`re.enum.sys.modules['os']`) 껐다가, **12/24 샌드박스 컨테이너 `dativus-sandbox-1`에서만 돌리게 바꿔 다시 켬**(끄려면 `CODE_CHECK=off`)
 - 작업 폴더: 개발 클론 `/home/dg/hub/dati-voice-src`(브랜치에서 작업 → push), 배포 폴더 `/home/dg/hub/dativus`는 건드리지 않음(main에 병합하면 `dati-auto-update.timer`가 5분 안에 반영)
 - 규칙: **main 병합 = 자동 배포라 매번 사용자에게 묻는다.** 유료 API·외부 LLM 안 씀(개인 모드 `LOCAL_ONLY=on`, qwen2.5:3b). 운영 컨테이너에서 평가를 돌릴 땐 `/tmp/dv`에 복사해 돌리고 끝나면 지운다
 - 평가: `docker exec -w /tmp/dv dativus-fastapi-1 python -m evalset.run full --repeats 1 --stream` (63문항 약 20분). 테스트는 fastapi 이미지로 `pytest tests --ignore=tests/test_graphrag_e2e.py`(513개)
 - 계획서의 "화면 문제" 7개는 12/19에 이미 끝나 있었음. 12/24에 기능 안내·할 일·브리핑 반영(배포 `d3032a1`)
-- 다음: ① `feat/erd`(ERD 그리기, 시험 끝) **병합은 사용자 승인 대기** ② 샌드박스 컨테이너 → 에이전트 초안 → LoRA, 설계안 `docs/sandbox-lora-plan-2026-12.md`(같은 브랜치), 서버 변경이라 승인 필요 ③ 데스크톱 Dati의 할 일(PC에만 저장)과 웹 할 일(서버) 합치기 ④ 라우팅 holdout h-cod-03이 PR #59~60의 '기술 왜' 규칙으로 틀림
+- 12/24에 ERD(`59e6a1c`)·샌드박스(`7ccc61c`) 반영. 다음: ① 에이전트 초안 → 샌드박스·평가로 시험 → 사용자가 켜기 (설계안 `docs/sandbox-lora-plan-2026-12.md`) ② LoRA: 학습은 사용자 PC(RTX 3060 12GB)에서, 먼저 '좋아요' 답을 학습 자료로 모으는 화면부터 ③ 데스크톱 Dati의 할 일(PC에만 저장)과 웹 할 일(서버) 합치기 ④ 라우팅 holdout h-cod-03
 
 ### 서버에 지금 떠 있는 것
 
@@ -92,6 +92,13 @@
 ---
 
 ## 기록 (최신이 위)
+
+### 2026-12-24 낮 · 서버 세션 — Dativus ERD 반영, 전용 샌드박스 컨테이너 추가
+
+- 사용자 승인으로 ERD 그리기 병합·배포(`59e6a1c`)
+- 사용자 승인으로 **새 컨테이너 `dativus-sandbox-1`** 추가(`7ccc61c`, 상한 256MB·평소 약 20MB). 네트워크·비밀·쓸 곳 없음, AI 서버와는 유닉스 소켓으로만. 코딩 답의 파이썬 실행 확인을 여기서만 돌리게 하고 다시 켬
+- 운영에서 탈출 시험 15가지 모두 막힘: `docker exec dativus-fastapi-1 python -m evalset.sandbox_check`. 코딩 11문항 통과(100%)
+- 샌드박스에 네트워크·볼륨·환경 변수를 더하거나, AI 서버에 도커 소켓을 주지 말 것
 
 ### 2026-12-24 새벽 · 서버 세션 — Dativus 비서 기능: 기능 안내 · 할 일·알림 · 아침 브리핑 (+ ERD, 병합 전)
 

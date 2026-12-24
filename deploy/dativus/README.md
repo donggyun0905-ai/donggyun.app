@@ -73,3 +73,8 @@ docker stats --no-stream | grep -E 'dativus|data-brain'
   - 제자리를 쓸 때만 켜는 방식으로 바꾼다. Oracle이 약 2GB를 쓴다.
   - Ollama `mem_limit`를 낮춘다.
 - 업로드 사본이 얕은(shallow) 클론이라 자동으로 갱신되지 않는다. 새 버전은 `git fetch --depth 1 origin <브랜치>` 후 다시 빌드한다.
+
+## 샌드박스 (2026-12-24)
+
+`dativus-sandbox-1`: Dativus가 쓴 파이썬 코드를 돌려 보는 격리 컨테이너. 설정은 Dativus 저장소 `docker-compose.yml`의 `sandbox`에 있고 여기서 겹치는 설정은 없다.
+격리 확인: `docker exec dativus-fastapi-1 python -m evalset.sandbox_check` (마지막 줄이 `모두 막힘`이어야 한다)
