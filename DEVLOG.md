@@ -31,7 +31,7 @@
 - 규칙: **main 병합 = 자동 배포라 매번 사용자에게 묻는다.** 유료 API·외부 LLM 안 씀(개인 모드 `LOCAL_ONLY=on`, qwen2.5:3b). 운영 컨테이너에서 평가를 돌릴 땐 `/tmp/dv`에 복사해 돌리고 끝나면 지운다
 - 평가: `docker exec -w /tmp/dv dativus-fastapi-1 python -m evalset.run full --repeats 1 --stream` (63문항 약 20분). 테스트는 fastapi 이미지로 `pytest tests --ignore=tests/test_graphrag_e2e.py`(513개)
 - 계획서의 "화면 문제" 7개는 12/19에 이미 끝나 있었음. 12/24에 기능 안내·할 일·브리핑 반영(배포 `d3032a1`)
-- 12/24에 ERD·샌드박스·나만의 도우미·학습 자료 고르기·할 일 합치기 반영(배포 `079874e`). 다음: ① **사용자 PC에서 데스크톱 Dati 0.3.0 빌드·올리기** (할 일 합치기는 새 버전부터. 지금 나가 있는 것은 0.2.3) ② PC(RTX 3060 12GB)용 LoRA 학습 도구 — `/training` 자료가 모인 뒤 학습. 먼저 붙이기(Ollama ADAPTER)가 이 서버에서 되는지 작은 자료로 시험 ③ 라우팅 holdout h-cod-03, 들쭉날쭉한 m-rec-03·c-ctx-02
+- 12/24에 ERD·샌드박스·나만의 도우미·학습 자료 고르기·할 일 합치기 반영(배포 `079874e`). 다음: ① **사용자 PC에서 데스크톱 Dati 0.3.0 빌드·올리기** (할 일 합치기는 새 버전부터. 지금 나가 있는 것은 0.2.3) ② LoRA 학습 도구 `feat/lora-tool`(`8df7a68`, 시험 끝) **병합은 사용자 승인 대기** → 병합 뒤 사용자 PC(RTX 3060)에서 연습 학습 한 번(`lora/README.md`), 진짜 학습은 `/training` 자료가 100~200개 모인 뒤 ③ 라우팅 holdout h-cod-03, 들쭉날쭉한 m-rec-03·c-ctx-02
 
 ### 서버에 지금 떠 있는 것
 
@@ -92,6 +92,14 @@
 ---
 
 ## 기록 (최신이 위)
+
+### 2026-12-24 밤(3) · 서버 세션 — Dativus LoRA 학습 도구 (`feat/lora-tool`, 병합 전)
+
+- **Ollama 0.40.22는 LoRA 붙이기(`ADAPTER`)와 양자화를 뺐음**(임시 컨테이너에서 확인). 그래서 원래 모델 파일의 복사본에 LoRA를 직접 합치는 `lora/merge.py`를 만듦. 1.9 → 2.1GB, 속도 10%쯤 느려짐, 합치는 데 23초
+- PC: `lora/setup.ps1`·`train.ps1`. 서버: `lora/server.sh add/test/on/off`. 평가를 통과해야 켜지고, 언제든 원래 모델로 돌아감
+- 작은 모델(0.5B)을 CPU로 진짜 학습시켜 끝까지 확인: 배운 말투가 합친 모델에서도 나옴. 3B는 합치기·시험·켜기·끄기까지만 확인. **RTX 3060에서 돌려 본 것은 아님**
+- 테스트 750개 통과. 운영 Ollama·AI 서버는 건드리지 않음 (임시 컨테이너는 지움. 시험용 도커 이미지 `lora-train-test`·`lora-merge-test`·`powershell`과 볼륨 `lora-hf`·`lora-out`은 남아 있음)
+- 스왑이 가득 참(7.6GB 중 7.6GB, 남은 메모리는 7GB). 급하지는 않지만 확인할 것
 
 ### 2026-12-24 밤(2) · 서버 세션 — Dativus 데스크톱과 웹 할 일 합치기 (`079874e`)
 
